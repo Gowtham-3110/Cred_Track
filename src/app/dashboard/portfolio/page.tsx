@@ -1,14 +1,17 @@
+'use client';
+
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { studentUser, achievements } from '@/lib/data';
-import { Share2, Award, Calendar, CheckCircle } from 'lucide-react';
+import { Share2, Award, Calendar, CheckCircle, Clock } from 'lucide-react';
+import Link from 'next/link';
 
 export default function PortfolioPage() {
-  const userAchievements = achievements.filter(
-    (a) => a.studentId === studentUser.id && a.status === 'Verified'
-  );
+  const allUserAchievements = achievements.filter((a) => a.studentId === studentUser.id);
+  const verifiedAchievements = allUserAchievements.filter((a) => a.status === 'Verified');
+  const pendingCount = allUserAchievements.filter(a => a.status === 'Pending').length;
 
   const categoryIcon = (category: string) => {
     switch (category) {
@@ -46,8 +49,8 @@ export default function PortfolioPage() {
       <div className="mt-6">
         <h2 className="text-2xl font-semibold mb-4">Verified Achievements</h2>
         <div className="grid gap-6">
-          {userAchievements.length > 0 ? (
-            userAchievements.map((achievement) => (
+          {verifiedAchievements.length > 0 ? (
+            verifiedAchievements.map((achievement) => (
               <Card key={achievement.id} className="transition-all hover:shadow-md">
                 <CardHeader className="grid grid-cols-[1fr_auto] items-start gap-4 space-y-0">
                   <div className="space-y-1">
@@ -62,7 +65,7 @@ export default function PortfolioPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                    <div className="flex space-x-4 text-sm text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
                         <div className="flex items-center">
                             <Calendar className="mr-1 h-3 w-3" />
                             {new Date(achievement.date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
@@ -77,11 +80,22 @@ export default function PortfolioPage() {
               </Card>
             ))
           ) : (
-            <Card className="flex flex-col items-center justify-center p-12">
+            <Card className="flex flex-col items-center justify-center p-12 text-center">
               <CardTitle>No Verified Achievements Yet</CardTitle>
-              <CardDescription className="mt-2">
+              <CardDescription className="mt-2 max-w-prose">
                 Your verified achievements will appear here once approved by faculty.
+                {pendingCount > 0 && (
+                  <>
+                    <br />
+                    You have {pendingCount} achievement{pendingCount > 1 ? 's' : ''} pending verification.
+                  </>
+                )}
               </CardDescription>
+              {pendingCount === 0 && (
+                <Button asChild className='mt-4'>
+                    <Link href="/dashboard/achievements">Upload an Achievement</Link>
+                </Button>
+              )}
             </Card>
           )}
         </div>

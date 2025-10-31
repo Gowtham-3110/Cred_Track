@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -29,25 +29,28 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { achievements, students } from '@/lib/data';
+import { achievements as allAchievements, students } from '@/lib/data';
 import type { Achievement } from '@/lib/data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Check, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export default function VerifyPage() {
-  const [pendingAchievements, setPendingAchievements] = useState<Achievement[]>(
-    achievements.filter((a) => a.status === 'Pending')
-  );
+  const [achievements, setAchievements] = useState<Achievement[]>(allAchievements);
+  const pendingAchievements = achievements.filter((a) => a.status === 'Pending');
+  
   const { toast } = useToast();
 
   const handleVerification = (achievementId: string, newStatus: 'Verified' | 'Rejected') => {
-    setPendingAchievements((prev) => prev.filter((a) => a.id !== achievementId));
-    
-    // This would typically be a backend call
-    const achievement = achievements.find(a => a.id === achievementId);
-    if(achievement) {
-      achievement.status = newStatus;
+    // In a real app, this would be an API call.
+    const achievementIndex = allAchievements.findIndex(a => a.id === achievementId);
+    if (achievementIndex !== -1) {
+      allAchievements[achievementIndex].status = newStatus;
+      if (newStatus === 'Verified') {
+        allAchievements[achievementIndex].verifiedDate = new Date().toISOString();
+        allAchievements[achievementIndex].verifiedBy = 'f1'; // Mock faculty user
+      }
+      setAchievements([...allAchievements]);
     }
     
     toast({

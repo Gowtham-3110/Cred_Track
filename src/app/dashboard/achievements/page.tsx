@@ -40,26 +40,31 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { achievements, studentUser } from '@/lib/data';
+import { achievements as allAchievements, studentUser } from '@/lib/data';
 import type { Achievement } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 
 export default function AchievementsPage() {
-  const [userAchievements, setUserAchievements] = useState<Achievement[]>(
-    achievements.filter((a) => a.studentId === studentUser.id)
-  );
+  const [achievements, setAchievements] = useState<Achievement[]>(allAchievements);
+  const userAchievements = achievements.filter((a) => a.studentId === studentUser.id);
+
 
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const { toast } = useToast();
 
   const handleAddAchievement = (newAchievementData: Omit<Achievement, 'id' | 'studentId' | 'status'>) => {
     const newAchievement: Achievement = {
-      id: `a${userAchievements.length + 10}`,
+      id: `a${achievements.length + 1}`,
       studentId: studentUser.id,
       status: 'Pending',
       ...newAchievementData,
     };
-    setUserAchievements(prev => [newAchievement, ...prev]);
+    
+    // In a real app, this would be an API call.
+    // For now, we'll update the mock data source directly.
+    allAchievements.unshift(newAchievement);
+    setAchievements([...allAchievements]);
+
     setIsSheetOpen(false);
     toast({
       title: 'Achievement Uploaded',
@@ -168,7 +173,7 @@ function AchievementForm({ onSubmit }: { onSubmit: (data: any) => void }) {
       </div>
       <div className="grid gap-3">
         <Label htmlFor="category">Category</Label>
-        <Select name="category" required>
+        <Select name="category" required defaultValue="Academic">
           <SelectTrigger>
             <SelectValue placeholder="Select a category" />
           </SelectTrigger>
