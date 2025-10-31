@@ -50,13 +50,23 @@ export default function DashboardPage() {
   const areRolesLoading = isUserLoading || isRoleLoading;
 
   // Queries for achievements - Only for faculty
-  const allAchievementsQuery = useMemoFirebase(() => !areRolesLoading && isFaculty ? query(collectionGroup(firestore, 'achievements')) : null, [firestore, areRolesLoading, isFaculty]);
+  const allAchievementsQuery = useMemoFirebase(() => {
+    if (areRolesLoading || !isFaculty) return null;
+    return query(collectionGroup(firestore, 'achievements'));
+  }, [firestore, areRolesLoading, isFaculty]);
   
   // Query for all users (for student count) - Only for faculty
-  const usersQuery = useMemoFirebase(() => !areRolesLoading && isFaculty ? collection(firestore, 'users') : null, [firestore, areRolesLoading, isFaculty]);
+  const usersQuery = useMemoFirebase(() => {
+    if (areRolesLoading || !isFaculty) return null;
+    return collection(firestore, 'users');
+  }, [firestore, areRolesLoading, isFaculty]);
+
 
   // Student-specific queries
-  const studentAchievementsQuery = useMemoFirebase(() => user && !areRolesLoading && !isFaculty ? collection(firestore, 'users', user.uid, 'achievements') : null, [firestore, user, areRolesLoading, isFaculty]);
+  const studentAchievementsQuery = useMemoFirebase(() => {
+    if (areRolesLoading || isFaculty || !user) return null;
+    return collection(firestore, 'users', user.uid, 'achievements');
+  }, [firestore, user, areRolesLoading, isFaculty]);
 
   // Fetching data
   const { data: allAchievements, isLoading: loadingAll } = useCollection<Achievement>(allAchievementsQuery);
@@ -107,8 +117,7 @@ export default function DashboardPage() {
 
   const isLoading = areRolesLoading || (isFaculty && (loadingAll || loadingStudents)) || (!isFaculty && loadingStudentAchievements);
 
-  if (isLoading && !isFaculty && !studentAchievements) {
-    // Initial loading state for everyone before role is determined
+  if (areRolesLoading) {
      return (
        <>
          <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-4">
@@ -320,5 +329,3 @@ export default function DashboardPage() {
     </>
   )
 }
-
-    
