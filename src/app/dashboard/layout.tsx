@@ -53,7 +53,7 @@ export default function DashboardLayout({
     }
   }, [isUserLoading, user, router]);
 
-  const isFaculty = facultyRole && !isRoleLoading;
+  const isFaculty = !!facultyRole;
   const navItems = isFaculty ? facultyNavItems : studentNavItems;
   
   const isLoading = isUserLoading || isRoleLoading;

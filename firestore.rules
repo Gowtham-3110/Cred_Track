@@ -37,31 +37,29 @@ service cloud.firestore {
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if isOwner(userId);
+
+      match /achievements/{achievementId} {
+        allow get, list: if isOwner(userId) || isFaculty();
+        allow create: if isOwner(userId) && request.resource.data.studentId == userId;
+        // Student can update their own non-status fields. Faculty can update status.
+        allow update: if (isOwner(userId) && request.resource.data.studentId == resource.data.studentId && request.resource.data.verificationStatus == resource.data.verificationStatus) || (isFaculty() && request.resource.data.studentId == resource.data.studentId);
+        allow delete: if isOwner(userId);
+
+        match /verifications/{verificationId} {
+          allow get, list: if isOwner(userId) || isFaculty();
+          allow create: if isFaculty();
+          allow update, delete: if false; // Verifications are immutable
+        }
+      }
     }
 
     match /roles_faculty/{facultyId} {
-      // For this demo, this is open. In production, restrict to admins.
-      allow read, write: if true; 
+      allow read, write: if request.auth != null; // For this demo, any authenticated user can become faculty.
     }
     
-    match /users/{studentId}/achievements/{achievementId} {
-      allow get, list: if isOwner(studentId) || isFaculty();
-      allow create: if isOwner(studentId) && request.resource.data.studentId == studentId;
-      // Student can update their own non-status fields. Faculty can update status.
-      allow update: if (isOwner(studentId) && request.resource.data.studentId == resource.data.studentId && request.resource.data.verificationStatus == resource.data.verificationStatus) || (isFaculty() && request.resource.data.studentId == resource.data.studentId);
-      allow delete: if isOwner(studentId);
-    }
-
-    match /users/{studentId}/achievements/{achievementId}/verifications/{verificationId} {
-      allow get, list: if isOwner(studentId) || isFaculty();
-      allow create: if isFaculty();
-      allow update, delete: if false; // Verifications are immutable
-    }
-
     // Rule for collection group queries on 'achievements'
     match /{path=**}/achievements/{achievementId} {
-       allow list: if isFaculty();
-       allow read: if isFaculty();
+       allow list, read: if isFaculty();
     }
   }
 }

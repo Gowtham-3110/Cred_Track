@@ -36,16 +36,15 @@ function StudentAvatar({ studentId }: { studentId: string }) {
   const studentRef = useMemoFirebase(() => doc(firestore, 'users', studentId), [firestore, studentId]);
   const { data: student, isLoading } = useDoc<Student>(studentRef);
 
-  if (isLoading) return <Skeleton className="h-9 w-9 rounded-full" />;
+  if (isLoading || !student) return <Skeleton className="h-9 w-9 rounded-full" />;
 
   return (
     <div className="flex items-center gap-3">
       <Avatar className="hidden h-9 w-9 sm:flex">
-        {/* Assuming student data has avatar URL and name */}
-        <AvatarImage src={student?.avatar?.imageUrl} alt={student?.name} />
-        <AvatarFallback>{student?.name?.charAt(0)}</AvatarFallback>
+        <AvatarImage src={student.avatar?.imageUrl} alt={student.name} />
+        <AvatarFallback>{student.name?.charAt(0)}</AvatarFallback>
       </Avatar>
-      <div className="font-medium">{student?.name}</div>
+      <div className="font-medium">{student.name}</div>
     </div>
   );
 }

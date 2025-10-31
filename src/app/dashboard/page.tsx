@@ -38,14 +38,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export default function DashboardPage() {
   const firestore = useFirestore();
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
 
   const facultyRoleRef = useMemoFirebase(() => 
     user ? doc(firestore, 'roles_faculty', user.uid) : null
   , [firestore, user]);
   
   const { data: facultyRole, isLoading: isRoleLoading } = useDoc(facultyRoleRef);
-  const isFaculty = facultyRole && !isRoleLoading;
+  const isFaculty = !!facultyRole;
 
   // Queries for achievements - Only for faculty
   const allAchievementsQuery = useMemoFirebase(() => isFaculty ? query(collectionGroup(firestore, 'achievements')) : null, [firestore, isFaculty]);
@@ -103,7 +103,7 @@ export default function DashboardPage() {
     },
   };
 
-  const isLoading = isRoleLoading || (isFaculty && (loadingAll || loadingStudents)) || (!isFaculty && loadingStudentAchievements);
+  const isLoading = isUserLoading || isRoleLoading || (isFaculty && (loadingAll || loadingStudents)) || (!isFaculty && loadingStudentAchievements);
 
   if (isFaculty) {
     return (
@@ -207,7 +207,8 @@ export default function DashboardPage() {
                   <TableBody>
                       {isLoading && <TableRow><TableCell colSpan={2}><Skeleton className="h-6 w-full"/></TableCell></TableRow>}
                       {recentVerified?.map((achievement) => {
-                        const studentName = students?.find(s => s.id === achievement.studentId)?.name ?? 'Unknown';
+                        const student = students?.find(s => s.id === achievement.studentId);
+                        const studentName = student?.name ?? 'Unknown';
                         return (
                           <TableRow key={achievement.id}>
                               <TableCell>
