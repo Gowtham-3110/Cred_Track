@@ -1,0 +1,236 @@
+{
+  "entities": {
+    "Student": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Student",
+      "type": "object",
+      "description": "Represents a student user in the system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the student entity."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the student."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the student."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the student.",
+          "format": "email"
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email"
+      ]
+    },
+    "Faculty": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Faculty",
+      "type": "object",
+      "description": "Represents a faculty member in the system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the faculty entity."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the faculty member."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the faculty member."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the faculty member.",
+          "format": "email"
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email"
+      ]
+    },
+    "Achievement": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Achievement",
+      "type": "object",
+      "description": "Represents an achievement uploaded by a student.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the achievement entity."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to Student. (Relationship: Student 1:N Achievement)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the achievement."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the achievement."
+        },
+        "uploadDate": {
+          "type": "string",
+          "description": "The date when the achievement was uploaded.",
+          "format": "date-time"
+        },
+        "verificationStatus": {
+          "type": "string",
+          "description": "The verification status of the achievement (e.g., 'pending', 'verified', 'rejected')."
+        },
+        "supportingEvidenceLink": {
+          "type": "string",
+          "description": "Link to supporting evidence for the achievement.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "title",
+        "description",
+        "uploadDate",
+        "verificationStatus",
+        "supportingEvidenceLink"
+      ]
+    },
+    "Verification": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Verification",
+      "type": "object",
+      "description": "Represents a faculty verification record for a student achievement.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the verification entity."
+        },
+        "achievementId": {
+          "type": "string",
+          "description": "Reference to Achievement. (Relationship: Achievement 1:1 Verification)"
+        },
+        "facultyId": {
+          "type": "string",
+          "description": "Reference to Faculty. (Relationship: Faculty 1:N Verification)"
+        },
+        "verificationDate": {
+          "type": "string",
+          "description": "The date when the achievement was verified.",
+          "format": "date-time"
+        },
+        "comments": {
+          "type": "string",
+          "description": "Comments provided by the faculty during verification."
+        }
+      },
+      "required": [
+        "id",
+        "achievementId",
+        "facultyId",
+        "verificationDate",
+        "comments"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "Student",
+          "schema": {
+            "$ref": "#/backend/entities/Student"
+          },
+          "description": "Stores student user profiles. This collection is used for student authentication. Each document is keyed by the student's user ID.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the student user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_faculty/{facultyId}",
+        "definition": {
+          "entityName": "Faculty",
+          "schema": {
+            "$ref": "#/backend/entities/Faculty"
+          },
+          "description": "Indicates faculty membership. The existence of a document with a faculty ID grants faculty privileges.",
+          "params": [
+            {
+              "name": "facultyId",
+              "description": "The unique identifier for the faculty member."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{studentId}/achievements/{achievementId}",
+        "definition": {
+          "entityName": "Achievement",
+          "schema": {
+            "$ref": "#/backend/entities/Achievement"
+          },
+          "description": "Stores achievements uploaded by students. Includes denormalized 'studentId' for authorization independence.",
+          "params": [
+            {
+              "name": "studentId",
+              "description": "The unique identifier for the student."
+            },
+            {
+              "name": "achievementId",
+              "description": "The unique identifier for the achievement."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{studentId}/achievements/{achievementId}/verifications/{verificationId}",
+        "definition": {
+          "entityName": "Verification",
+          "schema": {
+            "$ref": "#/backend/entities/Verification"
+          },
+          "description": "Stores faculty verification records for student achievements.",
+          "params": [
+            {
+              "name": "studentId",
+              "description": "The unique identifier for the student."
+            },
+            {
+              "name": "achievementId",
+              "description": "The unique identifier for the achievement."
+            },
+            {
+              "name": "verificationId",
+              "description": "The unique identifier for the verification."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to support the 'Achieve Verified' application, focusing on secure student achievement tracking and faculty verification. It leverages path-based ownership for student achievements and denormalization to ensure authorization independence, enabling secure and efficient data access. Student achievements are stored under their respective user document. The structure facilitates simple security rules and efficient querying for achievements. Verification data is stored as a subcollection of achievements. To enhance authorization independence and simplify security rules, the `studentId` is duplicated in the achievement documents. This also supports QAPs (Queries are not filters) by allowing direct listing of all achievements for a specific student without needing to read parent user documents. Faculty roles are managed via existence checks in a dedicated `/roles_faculty/{uid}` collection, allowing easy management of faculty privileges. The system promotes clarity and maintainability by adhering to consistent naming conventions and explicitly modeling state using the `verificationStatus` field in the `Achievement` document."
+  }
+}
