@@ -58,19 +58,31 @@ export default function LoginPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      // Create a user document in Firestore
-      await setDoc(doc(firestore, "users", user.uid), {
-        id: user.uid,
-        firstName: firstName,
-        lastName: lastName,
-        name: `${firstName} ${lastName}`,
-        email: user.email
-      });
+      const isFaculty = email.endsWith('@faculty.com');
+
+      if (isFaculty) {
+        // Create a faculty role document
+        await setDoc(doc(firestore, "roles_faculty", user.uid), {
+          id: user.uid,
+          firstName: firstName,
+          lastName: lastName,
+          name: `${firstName} ${lastName}`,
+          email: user.email,
+        });
+      } else {
+         // Create a user document in Firestore
+        await setDoc(doc(firestore, "users", user.uid), {
+            id: user.uid,
+            firstName: firstName,
+            lastName: lastName,
+            name: `${firstName} ${lastName}`,
+            email: user.email
+        });
+      }
 
       toast({ title: 'Sign up successful', description: 'Redirecting to your dashboard...' });
       router.push('/dashboard');
-    } catch (error: any)
-{
+    } catch (error: any) {
       console.error("Sign-up failed:", error);
       toast({
         variant: 'destructive',
@@ -170,7 +182,7 @@ export default function LoginPage() {
                       <Input
                         id="email-student-up"
                         type="email"
-                        placeholder="m@example.com"
+                        placeholder="m@example.com or prof@faculty.com"
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
@@ -214,7 +226,7 @@ export default function LoginPage() {
                   <Input
                     id="email-faculty-in"
                     type="email"
-                    placeholder="m@example.com"
+                    placeholder="prof@faculty.com"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -237,6 +249,8 @@ export default function LoginPage() {
                 </Button>
                 <div className="mt-4 text-center text-sm">
                   Faculty accounts are provisioned by an administrator.
+                  <br/>
+                  (For this demo, sign up with an @faculty.com email).
                 </div>
               </form>
             </CardContent>

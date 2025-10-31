@@ -26,8 +26,12 @@ export function UserNav() {
   const userDocRef = useMemoFirebase(() =>
     user ? doc(firestore, 'users', user.uid) : null
   , [firestore, user]);
-
   const { data: student } = useDoc<Student>(userDocRef);
+
+  const facultyDocRef = useMemoFirebase(() =>
+    user ? doc(firestore, 'roles_faculty', user.uid) : null
+  , [firestore, user]);
+  const { data: faculty } = useDoc(facultyDocRef);
 
 
   const handleSignOut = () => {
@@ -39,7 +43,8 @@ export function UserNav() {
     return null;
   }
 
-  const displayName = student?.name || user.displayName || 'User';
+  const userProfile = student || faculty;
+  const displayName = userProfile?.name || user.displayName || 'User';
   const fallback = displayName.charAt(0).toUpperCase();
 
   return (
