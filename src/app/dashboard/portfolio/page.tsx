@@ -1,4 +1,5 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { studentUser, achievements } from '@/lib/data';
@@ -48,14 +49,16 @@ export default function PortfolioPage() {
           {userAchievements.length > 0 ? (
             userAchievements.map((achievement) => (
               <Card key={achievement.id} className="transition-all hover:shadow-md">
-                <CardHeader className="grid grid-cols-[1fr_110px] items-start gap-4 space-y-0">
+                <CardHeader className="grid grid-cols-[1fr_auto] items-start gap-4 space-y-0">
                   <div className="space-y-1">
                     <CardTitle>{achievement.title}</CardTitle>
                     <CardDescription>{achievement.description}</CardDescription>
                   </div>
-                  <div className="flex items-center space-x-1 rounded-md bg-secondary text-secondary-foreground p-2">
-                    {categoryIcon(achievement.category)}
-                    <span className="font-semibold">{achievement.category}</span>
+                  <div className="flex items-center space-x-4">
+                    <div className="flex items-center space-x-1 rounded-md bg-secondary text-secondary-foreground p-2">
+                      {categoryIcon(achievement.category)}
+                      <span className="font-semibold">{achievement.category}</span>
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -68,6 +71,7 @@ export default function PortfolioPage() {
                             <CheckCircle className="mr-1 h-3 w-3 text-primary" />
                             Verified on {new Date(achievement.verifiedDate!).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                         </div>
+                         <Badge variant="default">{achievement.status}</Badge>
                     </div>
                 </CardContent>
               </Card>
