@@ -1,19 +1,27 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useAuth, initiateEmailSignIn, initiateEmailSignUp } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { Logo } from '@/components/logo';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
+import { getFirestore, doc, setDoc } from 'firebase/firestore';
+import { Auth, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 
 export default function LoginPage() {
   const auth = useAuth();
+  const firestore = getFirestore();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -21,35 +29,65 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIsSubmitting(true);
     try {
-      initiateEmailSignIn(auth, email, password);
+      await signInWithEmailAndPassword(auth, email, password);
       toast({ title: 'Sign in successful', description: 'Redirecting to your dashboard...' });
       router.push('/dashboard');
     } catch (error: any) {
-      toast({ variant: 'destructive', title: 'Sign in failed', description: error.message });
+      console.error(error);
+      toast({
+        variant: 'destructive',
+        title: 'Sign in failed',
+        description: error.code === 'auth/invalid-credential' 
+            ? 'Invalid email or password.'
+            : error.message,
+      });
+    } finally {
+        setIsSubmitting(false);
     }
   };
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIsSubmitting(true);
     try {
-      initiateEmailSignUp(auth, email, password);
-      // Here you would typically also create a user document in Firestore
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      // Create a user document in Firestore
+      await setDoc(doc(firestore, "users", user.uid), {
+        id: user.uid,
+        firstName: firstName,
+        lastName: lastName,
+        name: `${firstName} ${lastName}`,
+        email: user.email
+      });
+
       toast({ title: 'Sign up successful', description: 'Redirecting to your dashboard...' });
       router.push('/dashboard');
-    } catch (error: any) {
-      toast({ variant: 'destructive', title: 'Sign up failed', description: error.message });
+    } catch (error: any)
+     {
+      console.error(error);
+      toast({
+        variant: 'destructive',
+        title: 'Sign up failed',
+        description: error.message,
+      });
+    } finally {
+        setIsSubmitting(false);
     }
   };
 
   return (
     <div className="flex flex-col min-h-screen items-center justify-center bg-background/60 p-4">
-       <div className="absolute top-8 left-8">
-         <Logo />
-       </div>
+      <div className="absolute top-8 left-8">
+        <Logo />
+      </div>
       <Tabs defaultValue="student-signin" className="w-full max-w-md">
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="student-signin">Student</TabsTrigger>
@@ -60,48 +98,98 @@ export default function LoginPage() {
           <Card>
             <CardHeader>
               <CardTitle>Student Login</CardTitle>
-              <CardDescription>Enter your credentials to access your achievement dashboard.</CardDescription>
+              <CardDescription>
+                Enter your credentials to access your achievement dashboard.
+              </CardDescription>
             </CardHeader>
             <CardContent>
-              <Tabs defaultValue='signin'>
+              <Tabs defaultValue="signin">
                 <TabsList className="grid w-full grid-cols-2 mb-4">
                   <TabsTrigger value="signin">Sign In</TabsTrigger>
                   <TabsTrigger value="signup">Sign Up</TabsTrigger>
                 </TabsList>
                 <TabsContent value="signin">
-                   <form onSubmit={handleSignIn} className="space-y-4">
+                  <form onSubmit={handleSignIn} className="space-y-4">
                     <div className="space-y-2">
                       <Label htmlFor="email-student-in">Email</Label>
-                      <Input id="email-student-in" type="email" placeholder="m@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                      <Input
+                        id="email-student-in"
+                        type="email"
+                        placeholder="m@example.com"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        disabled={isSubmitting}
+                      />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="password-student-in">Password</Label>
-                      <Input id="password-student-in" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+                      <Input
+                        id="password-student-in"
+                        type="password"
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        disabled={isSubmitting}
+                      />
                     </div>
-                    <Button type="submit" className="w-full">Sign In</Button>
+                    <Button type="submit" className="w-full" disabled={isSubmitting}>
+                      {isSubmitting ? 'Signing In...' : 'Sign In'}
+                    </Button>
                   </form>
                 </TabsContent>
                 <TabsContent value="signup">
-                   <form onSubmit={handleSignUp} className="space-y-4">
-                     <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <Label htmlFor="first-name">First name</Label>
-                          <Input id="first-name" placeholder="Max" required value={firstName} onChange={e => setFirstName(e.target.value)} />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="last-name">Last name</Label>
-                          <Input id="last-name" placeholder="Robinson" required value={lastName} onChange={e => setLastName(e.target.value)} />
-                        </div>
+                  <form onSubmit={handleSignUp} className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="first-name">First name</Label>
+                        <Input
+                          id="first-name"
+                          placeholder="Max"
+                          required
+                          value={firstName}
+                          onChange={(e) => setFirstName(e.target.value)}
+                          disabled={isSubmitting}
+                        />
                       </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="last-name">Last name</Label>
+                        <Input
+                          id="last-name"
+                          placeholder="Robinson"
+                          required
+                          value={lastName}
+                          onChange={(e) => setLastName(e.target.value)}
+                          disabled={isSubmitting}
+                        />
+                      </div>
+                    </div>
                     <div className="space-y-2">
                       <Label htmlFor="email-student-up">Email</Label>
-                      <Input id="email-student-up" type="email" placeholder="m@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                      <Input
+                        id="email-student-up"
+                        type="email"
+                        placeholder="m@example.com"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        disabled={isSubmitting}
+                      />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="password-student-up">Password</Label>
-                      <Input id="password-student-up" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+                      <Input
+                        id="password-student-up"
+                        type="password"
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        disabled={isSubmitting}
+                      />
                     </div>
-                    <Button type="submit" className="w-full">Sign Up</Button>
+                    <Button type="submit" className="w-full" disabled={isSubmitting}>
+                       {isSubmitting ? 'Signing Up...' : 'Sign Up'}
+                    </Button>
                   </form>
                 </TabsContent>
               </Tabs>
@@ -114,20 +202,39 @@ export default function LoginPage() {
           <Card>
             <CardHeader>
               <CardTitle>Faculty Login</CardTitle>
-              <CardDescription>Enter your credentials to access the verification portal.</CardDescription>
+              <CardDescription>
+                Enter your credentials to access the verification portal.
+              </CardDescription>
             </CardHeader>
             <CardContent>
-               <form onSubmit={handleSignIn} className="space-y-4">
+              <form onSubmit={handleSignIn} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="email-faculty-in">Email</Label>
-                  <Input id="email-faculty-in" type="email" placeholder="m@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <Input
+                    id="email-faculty-in"
+                    type="email"
+                    placeholder="m@example.com"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    disabled={isSubmitting}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="password-faculty-in">Password</Label>
-                  <Input id="password-faculty-in" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <Input
+                    id="password-faculty-in"
+                    type="password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={isSubmitting}
+                  />
                 </div>
-                <Button type="submit" className="w-full">Sign In</Button>
-                 <div className="mt-4 text-center text-sm">
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                  {isSubmitting ? 'Signing In...' : 'Sign In'}
+                </Button>
+                <div className="mt-4 text-center text-sm">
                   Faculty accounts are provisioned by an administrator.
                 </div>
               </form>
