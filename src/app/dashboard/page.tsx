@@ -32,7 +32,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from 'recharts';
-import { ChartTooltipContent } from '@/components/ui/chart';
+import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
 
 export default function DashboardPage() {
   const verifiedCount = achievements.filter((a) => a.status === 'Verified').length;
@@ -48,6 +48,13 @@ export default function DashboardPage() {
     name,
     count,
   }));
+
+  const chartConfig = {
+    count: {
+      label: "Count",
+      color: "hsl(var(--primary))",
+    },
+  };
 
   const recentVerified = achievements
     .filter((a) => a.status === 'Verified')
@@ -109,8 +116,8 @@ export default function DashboardPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={350}>
-              <RechartsBarChart data={chartData}>
+            <ChartContainer config={chartConfig} className="min-h-[350px] w-full">
+              <RechartsBarChart data={chartData} accessibilityLayer>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
                 <XAxis
                   dataKey="name"
@@ -130,9 +137,9 @@ export default function DashboardPage() {
                     cursor={{ fill: 'hsl(var(--muted))' }}
                     content={<ChartTooltipContent />}
                   />
-                <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="count" fill="var(--color-count)" radius={[4, 4, 0, 0]} />
               </RechartsBarChart>
-            </ResponsiveContainer>
+            </ChartContainer>
           </CardContent>
         </Card>
         <Card>
