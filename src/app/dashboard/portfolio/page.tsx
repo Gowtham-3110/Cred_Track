@@ -1,14 +1,13 @@
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { Achievement } from '@/lib/data';
 import { Share2, Award, Calendar, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
-import { collection, query, where } from 'firebase/firestore';
+import { collection } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function PortfolioPage() {
@@ -17,23 +16,11 @@ export default function PortfolioPage() {
 
   const achievementsQuery = useMemoFirebase(() => 
     user
-      ? query(
-          collection(firestore, 'users', user.uid, 'achievements'),
-          where('verificationStatus', '==', 'verified')
-        )
-      : null
-  , [firestore, user]);
-  const { data: verifiedAchievements, isLoading } = useCollection<Achievement>(achievementsQuery);
-  
-  const allAchievementsQuery = useMemoFirebase(() => 
-    user
       ? collection(firestore, 'users', user.uid, 'achievements')
       : null
   , [firestore, user]);
-  const { data: allUserAchievements } = useCollection<Achievement>(allAchievementsQuery);
-  const pendingCount = allUserAchievements?.filter(a => a.verificationStatus === 'pending').length ?? 0;
-
-
+  const { data: achievements, isLoading } = useCollection<Achievement>(achievementsQuery);
+  
   const categoryIcon = (category: string) => {
     switch (category) {
       case 'Academic': return <Award className="h-6 w-6 text-accent" />;
@@ -94,10 +81,10 @@ export default function PortfolioPage() {
       </Card>
 
       <div className="mt-6">
-        <h2 className="text-2xl font-semibold mb-4">Verified Achievements</h2>
+        <h2 className="text-2xl font-semibold mb-4">My Achievements</h2>
         <div className="grid gap-6">
-          {verifiedAchievements && verifiedAchievements.length > 0 ? (
-            verifiedAchievements.map((achievement) => (
+          {achievements && achievements.length > 0 ? (
+            achievements.map((achievement) => (
               <Card key={achievement.id} className="transition-all hover:shadow-md">
                 <CardHeader className="grid grid-cols-[1fr_auto] items-start gap-4 space-y-0">
                   <div className="space-y-1">
@@ -119,30 +106,21 @@ export default function PortfolioPage() {
                         </div>
                          <div className="flex items-center">
                             <CheckCircle className="mr-1 h-3 w-3 text-primary" />
-                            Verified
+                            Approved
                         </div>
-                         <Badge variant="default">{achievement.verificationStatus}</Badge>
                     </div>
                 </CardContent>
               </Card>
             ))
           ) : (
             <Card className="flex flex-col items-center justify-center p-12 text-center">
-              <CardTitle>No Verified Achievements Yet</CardTitle>
+              <CardTitle>No Achievements Yet</CardTitle>
               <CardDescription className="mt-2 max-w-prose">
-                Your verified achievements will appear here once approved by faculty.
-                {pendingCount > 0 && (
-                  <>
-                    <br />
-                    You have {pendingCount} achievement{pendingCount > 1 ? 's' : ''} pending verification.
-                  </>
-                )}
+                Your achievements will appear here once you add them.
               </CardDescription>
-              {pendingCount === 0 && (
-                <Button asChild className='mt-4'>
-                    <Link href="/dashboard/achievements">Upload an Achievement</Link>
-                </Button>
-              )}
+              <Button asChild className='mt-4'>
+                  <Link href="/dashboard/achievements">Add an Achievement</Link>
+              </Button>
             </Card>
           )}
         </div>

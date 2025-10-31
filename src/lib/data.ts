@@ -14,10 +14,8 @@ export type Achievement = {
   title: string;
   category: 'Academic' | 'Arts' | 'Sports' | 'Community Service' | 'Leadership';
   date: string; // Should be ISO string
-  verificationStatus: 'verified' | 'pending' | 'rejected'; // Changed from 'status'
   description: string;
   supportingEvidenceLink?: string;
-  verifiedBy?: string; // Faculty ID
   uploadDate: string; // ISO string
 };
 

@@ -2,15 +2,14 @@
  * @fileoverview Firestore Security Rules for the Achieve Verified application.
  *
  * Core Philosophy:
- * This ruleset enforces a strict, path-based ownership model for student data and faculty verification processes. 
+ * This ruleset enforces a strict, path-based ownership model for student data. 
  * Students can only manage their own achievements. Faculty members have read-only access to all student and achievement 
- * data for analytics and verification purposes.
+ * data for analytics purposes.
  *
  * Data Structure:
  * - /users/{userId}: Stores student profile information. Access is restricted to the owning user. Faculty can read.
  * - /roles_faculty/{facultyId}: Presence of a document indicates faculty status.
  * - /users/{studentId}/achievements/{achievementId}: Stores achievement data. Access is restricted to the owning student. Faculty can read.
- * - /users/{studentId}/achievements/{achievementId}/verifications/{verificationId}: Stores verification records.  Only faculty can create these.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -37,18 +36,7 @@ service cloud.firestore {
       match /achievements/{achievementId} {
         allow get, list: if isOwner(userId) || isFaculty();
         allow create: if isOwner(userId) && request.resource.data.studentId == userId;
-        
-        // Students can update their own non-status fields. Faculty can update status.
-        allow update: if (isOwner(userId) && request.resource.data.studentId == resource.data.studentId && request.resource.data.verificationStatus == resource.data.verificationStatus) 
-                        || (isFaculty() && request.resource.data.studentId == resource.data.studentId);
-        allow delete: if isOwner(userId);
-
-        // Rules for the 'verifications' subcollection
-        match /verifications/{verificationId} {
-          allow get, list: if isOwner(userId) || isFaculty();
-          allow create: if isFaculty();
-          allow update, delete: if false; // Verifications are immutable
-        }
+        allow update, delete: if isOwner(userId);
       }
     }
 
@@ -67,5 +55,3 @@ service cloud.firestore {
     }
   }
 }
-
-    

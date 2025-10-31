@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   BarChart2,
-  CheckSquare,
   FileText,
   LayoutDashboard,
   Menu,
@@ -28,7 +27,6 @@ const studentNavItems = [
 
 const facultyNavItems = [
     { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-    { href: '/dashboard/verify', icon: CheckSquare, label: 'Verify Achievements' },
 ]
 
 export default function DashboardLayout({

@@ -17,9 +17,8 @@ import {
 } from '@/components/ui/table';
 import {
   BookUser,
-  CheckCircle2,
-  FileClock,
   Users,
+  Award,
 } from 'lucide-react';
 import {
   Bar,
@@ -77,8 +76,6 @@ export default function DashboardPage() {
   const { data: studentAchievements, isLoading: loadingStudentAchievements } = useCollection<Achievement>(studentAchievementsQuery);
 
   // Data processing for Faculty
-  const verifiedCount = allAchievements?.filter(a => a.verificationStatus === 'verified').length ?? 0;
-  const pendingCount = allAchievements?.filter(a => a.verificationStatus === 'pending').length ?? 0;
   const studentCount = students?.length ?? 0;
   const totalAchievements = allAchievements?.length ?? 0;
 
@@ -93,15 +90,12 @@ export default function DashboardPage() {
     count,
   }));
   
-  const recentVerified = allAchievements
-    ?.filter(a => a.verificationStatus === 'verified')
-    .sort((a,b) => new Date(b.uploadDate).getTime() - new Date(a.uploadDate).getTime())
+  const recentAchievements = allAchievements
+    ?.sort((a,b) => new Date(b.uploadDate).getTime() - new Date(a.uploadDate).getTime())
     .slice(0, 5) ?? [];
 
   // Data processing for Students
   const studentTotal = studentAchievements?.length ?? 0;
-  const studentVerified = studentAchievements?.filter(a => a.verificationStatus === 'verified').length ?? 0;
-  const studentPending = studentAchievements?.filter(a => a.verificationStatus === 'pending').length ?? 0;
   const studentCategoryCounts = studentAchievements?.reduce((acc, achievement) => {
     const category = achievement.category || 'Uncategorized';
     acc[category] = (acc[category] || 0) + 1;
@@ -126,9 +120,7 @@ export default function DashboardPage() {
   if (areRolesLoading) {
      return (
        <>
-         <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-4">
-           <Card><CardHeader><Skeleton className="h-4 w-2/3" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
-           <Card><CardHeader><Skeleton className="h-4 w-2/3" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
+         <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-2">
            <Card><CardHeader><Skeleton className="h-4 w-2/3" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
            <Card><CardHeader><Skeleton className="h-4 w-2/3" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
          </div>
@@ -143,35 +135,15 @@ export default function DashboardPage() {
   if (isFaculty) {
     return (
       <>
-        <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-2">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Total Achievements</CardTitle>
-              <BookUser className="h-4 w-4 text-muted-foreground" />
+              <Award className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{totalAchievements}</div>}
               <p className="text-xs text-muted-foreground">Across all students</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Verified</CardTitle>
-              <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              {isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">{verifiedCount}</div>}
-              <p className="text-xs text-muted-foreground">Authentic and approved</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Pending Verification</CardTitle>
-              <FileClock className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              {isLoading ? <Skeleton className="h-8 w-10" /> : <div className="text-2xl font-bold">{pendingCount}</div>}
-              <p className="text-xs text-muted-foreground">Submissions to review</p>
             </CardContent>
           </Card>
           <Card>
@@ -226,9 +198,9 @@ export default function DashboardPage() {
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>Recent Verifications</CardTitle>
+              <CardTitle>Recent Achievements</CardTitle>
               <CardDescription>
-                A log of the most recently verified achievements.
+                A log of the most recently added achievements.
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-8">
@@ -241,7 +213,7 @@ export default function DashboardPage() {
                   </TableHeader>
                   <TableBody>
                       {isLoading && <TableRow><TableCell colSpan={2}><Skeleton className="h-6 w-full"/></TableCell></TableRow>}
-                      {recentVerified?.map((achievement) => {
+                      {recentAchievements?.map((achievement) => {
                         const student = students?.find(s => s.id === achievement.studentId);
                         const studentName = student?.name ?? 'Unknown';
                         return (
@@ -265,7 +237,7 @@ export default function DashboardPage() {
   // Student View
   return (
      <>
-      <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-1">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">My Total Achievements</CardTitle>
@@ -273,24 +245,6 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{studentTotal}</div>}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">My Verified</CardTitle>
-            <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            {isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">{studentVerified}</div>}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">My Pending</CardTitle>
-            <FileClock className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            {isLoading ? <Skeleton className="h-8 w-10" /> : <div className="text-2xl font-bold">{studentPending}</div>}
           </CardContent>
         </Card>
       </div>
@@ -335,5 +289,3 @@ export default function DashboardPage() {
     </>
   )
 }
-
-    

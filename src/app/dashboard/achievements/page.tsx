@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, CheckCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -55,12 +55,11 @@ export default function AchievementsPage() {
 
   const { data: achievements, isLoading } = useCollection<Achievement>(achievementsQuery);
 
-  const handleAddAchievement = async (newAchievementData: Omit<Achievement, 'id' | 'studentId' | 'verificationStatus' | 'uploadDate'>) => {
+  const handleAddAchievement = async (newAchievementData: Omit<Achievement, 'id' | 'studentId' | 'uploadDate'>) => {
     if (!user) return;
 
     const newAchievement = {
       studentId: user.uid,
-      verificationStatus: 'pending',
       uploadDate: new Date().toISOString(),
       ...newAchievementData,
     };
@@ -70,22 +69,9 @@ export default function AchievementsPage() {
 
     setIsSheetOpen(false);
     toast({
-      title: 'Achievement Uploaded',
-      description: `"${newAchievement.title}" has been submitted for verification.`,
+      title: 'Achievement Added',
+      description: `"${newAchievement.title}" has been added to your portfolio.`,
     });
-  };
-  
-  const getStatusVariant = (status: Achievement['verificationStatus']) => {
-    switch (status) {
-      case 'verified':
-        return 'default';
-      case 'pending':
-        return 'secondary';
-      case 'rejected':
-        return 'destructive';
-      default:
-        return 'outline';
-    }
   };
 
   return (
@@ -101,13 +87,13 @@ export default function AchievementsPage() {
               <Button size="sm" className="h-8 gap-1">
                 <PlusCircle className="h-3.5 w-3.5" />
                 <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                  Upload Achievement
+                  Add Achievement
                 </span>
               </Button>
             </SheetTrigger>
             <SheetContent>
               <SheetHeader>
-                <SheetTitle>Upload Achievement</SheetTitle>
+                <SheetTitle>Add Achievement</SheetTitle>
                 <SheetDescription>
                   Fill in the details of your achievement and upload any supporting evidence.
                 </SheetDescription>
@@ -119,8 +105,8 @@ export default function AchievementsPage() {
       </div>
       <Card>
         <CardHeader>
-            <CardTitle>Submissions</CardTitle>
-            <CardDescription>A list of all your achievement submissions.</CardDescription>
+            <CardTitle>My Achievements</CardTitle>
+            <CardDescription>A list of all your achievements.</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -151,8 +137,9 @@ export default function AchievementsPage() {
                     {new Date(achievement.date).toLocaleDateString()}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={getStatusVariant(achievement.verificationStatus)}>
-                      {achievement.verificationStatus}
+                    <Badge variant="default">
+                      <CheckCircle className="mr-1 h-3 w-3"/>
+                      Approved
                     </Badge>
                   </TableCell>
                 </TableRow>
@@ -160,7 +147,7 @@ export default function AchievementsPage() {
               {!isLoading && achievements?.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={4} className="h-24 text-center">
-                    You haven't uploaded any achievements yet.
+                    You haven't added any achievements yet.
                   </TableCell>
                 </TableRow>
               )}
@@ -224,7 +211,7 @@ function AchievementForm({ onSubmit }: { onSubmit: (data: any) => void }) {
         <Label htmlFor="evidence">Evidence (PDF, JPG, PNG)</Label>
         <Input id="evidence" name="evidence" type="file" />
       </div>
-      <Button type="submit" className="mt-4">Submit for Verification</Button>
+      <Button type="submit" className="mt-4">Add Achievement</Button>
     </form>
   );
 }
