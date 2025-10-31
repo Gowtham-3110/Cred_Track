@@ -2,16 +2,17 @@
  * @fileoverview Firestore Security Rules for the Achieve Verified application.
  *
  * Core Philosophy:
- * This ruleset enforces a strict, path-based ownership model for student data and faculty verification processes. Students can only manage their own achievements, and faculty can only verify achievements.
+ * This ruleset enforces a strict, path-based ownership model for student data and faculty verification processes. Students can only manage their own achievements, and faculty can only verify achievements. Faculty members have read-only access to all student and achievement data for analytics and verification purposes.
  *
  * Data Structure:
- * - /users/{userId}: Stores student profile information. Access is restricted to the owning user.
+ * - /users/{userId}: Stores student profile information. Access is restricted to the owning user. Faculty can read.
  * - /roles_faculty/{facultyId}: Presence of a document indicates faculty status.
- * - /users/{studentId}/achievements/{achievementId}: Stores achievement data. Access is restricted to the owning student.
+ * - /users/{studentId}/achievements/{achievementId}: Stores achievement data. Access is restricted to the owning student. Faculty can read.
  * - /users/{studentId}/achievements/{achievementId}/verifications/{verificationId}: Stores verification records.  Only faculty can create these.
  *
  * Key Security Decisions:
  * - Students cannot list all users in the /users collection.
+ * - Faculty have read access to /users and all subcollections for verification and dashboard analytics.
  * - Public read access is not permitted for any collection containing private user data.
  * - Faculty status is determined by the existence of a document in `/roles_faculty/{facultyId}`.
  *
@@ -22,85 +23,63 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+    
+    function isFaculty() {
+      return exists(/databases/$(database)/documents/roles_faculty/$(request.auth.uid));
+    }
+
     /**
-     * @description Secures student profiles. Only the owning user can read or write their profile.
+     * @description Secures student profiles. Only the owning user can read or write their profile. Faculty can read any user profile.
      * @path /users/{userId}
      * @allow (create) - A user can create their own profile if the userId matches their auth UID.
      * @allow (get, list, update, delete) - A user can only access their own profile data.
      * @deny (create) - A user cannot create a profile with a userId that doesn't match their auth UID.
-     * @principle Enforces user-ownership for profile management.
+     * @principle Enforces user-ownership for profile management, with faculty read access.
      */
     match /users/{userId} {
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if false;
+      allow get: if isOwner(userId) || isFaculty();
+      allow list: if isFaculty(); // Faculty can list users for dashboard.
       allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
+      allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isOwner(userId);
     }
 
     /**
      * @description Controls faculty role assignment. The presence of a document grants faculty status.
      * @path /roles_faculty/{facultyId}
-     * @allow (create) - Anyone can create a faculty role, however, the intention is the admin should be able to create them.
-     * @allow (get, list, update, delete) - Anyone can read or modify faculty role assignments. The intention is the admin should be able to access them.
+     * @allow (get, list, create, update, delete) - For simplicity in this demo, anyone can manage roles. In production, this should be restricted to admins.
      * @principle Grants faculty privileges based on document existence.
      */
     match /roles_faculty/{facultyId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+      allow read, write: if true;
     }
 
     /**
-     * @description Secures student achievements. Only the owning student can manage their achievements.
+     * @description Secures student achievements. Only the owning student can manage their achievements. Faculty have read access to all achievements and can update verification status.
      * @path /users/{studentId}/achievements/{achievementId}
-     * @allow (create) - A student can create an achievement if the studentId matches their auth UID.
-     * @allow (get, list, update, delete) - A student can only access their own achievement data.
-     * @deny (create) - A student cannot create an achievement with a studentId that doesn't match their auth UID.
-     * @principle Enforces user-ownership for achievement management.
+     * @principle Enforces user-ownership for achievement management, with faculty oversight.
      */
     match /users/{studentId}/achievements/{achievementId} {
-      function isOwner(studentId) {
-        return request.auth.uid == studentId;
-      }
-
-      function isExistingOwner(studentId) {
-        return isOwner(studentId) && resource != null;
-      }
-      allow get: if isOwner(studentId);
-      allow list: if isOwner(studentId);
+      allow get: if isOwner(studentId) || isFaculty();
+      allow list: if isOwner(studentId) || isFaculty();
       allow create: if isOwner(studentId) && request.resource.data.studentId == studentId;
-      allow update: if isExistingOwner(studentId) && request.resource.data.studentId == resource.data.studentId;
-      allow delete: if isExistingOwner(studentId);
+      // Student can update their own non-status fields. Faculty can update status.
+      allow update: if (isOwner(studentId) && request.resource.data.studentId == resource.data.studentId && request.resource.data.verificationStatus == resource.data.verificationStatus) || (isFaculty() && request.resource.data.studentId == resource.data.studentId);
+      allow delete: if isOwner(studentId);
     }
 
     /**
-     * @description Secures verification records for student achievements. Only faculty members can create verifications.
+     * @description Secures verification records for student achievements. Only faculty members can create verifications. Students can read verifications for their own achievements.
      * @path /users/{studentId}/achievements/{achievementId}/verifications/{verificationId}
-     * @allow (create) - Only faculty can create a verification record.
-     * @allow (get, list, update, delete) - Anyone can access the data.
-     * @principle Restricts verification creation to faculty members.
+     * @principle Restricts verification creation to faculty, allows student to see who verified.
      */
     match /users/{studentId}/achievements/{achievementId}/verifications/{verificationId} {
-      function isFaculty() {
-        return exists(/databases/$(database)/documents/roles_faculty/$(request.auth.uid));
-      }
-
-      allow get: if true;
-      allow list: if true;
+      allow get, list: if isOwner(studentId) || isFaculty();
       allow create: if isFaculty();
-      allow update: if false;
-      allow delete: if false;
+      allow update, delete: if false; // Verifications are immutable
     }
   }
 }
