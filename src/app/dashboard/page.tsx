@@ -49,25 +49,21 @@ export default function DashboardPage() {
 
   // Queries for achievements - Only for faculty
   const allAchievementsQuery = useMemoFirebase(() => isFaculty ? query(collectionGroup(firestore, 'achievements')) : null, [firestore, isFaculty]);
-  const verifiedAchievementsQuery = useMemoFirebase(() => isFaculty ? query(collectionGroup(firestore, 'achievements'), where('verificationStatus', '==', 'verified')) : null, [firestore, isFaculty]);
-  const pendingAchievementsQuery = useMemoFirebase(() => isFaculty ? query(collectionGroup(firestore, 'achievements'), where('verificationStatus', '==', 'pending')) : null, [firestore, isFaculty]);
   
   // Query for all users (for student count) - Only for faculty
   const usersQuery = useMemoFirebase(() => isFaculty ? collection(firestore, 'users') : null, [firestore, isFaculty]);
 
   // Student-specific queries
-  const studentAchievementsQuery = useMemoFirebase(() => user ? collection(firestore, 'users', user.uid, 'achievements') : null, [firestore, user]);
+  const studentAchievementsQuery = useMemoFirebase(() => user && !isFaculty ? collection(firestore, 'users', user.uid, 'achievements') : null, [firestore, user, isFaculty]);
 
   // Fetching data
   const { data: allAchievements, isLoading: loadingAll } = useCollection<Achievement>(allAchievementsQuery);
-  const { data: verifiedAchievements, isLoading: loadingVerified } = useCollection<Achievement>(verifiedAchievementsQuery);
-  const { data: pendingAchievements, isLoading: loadingPending } = useCollection<Achievement>(pendingAchievementsQuery);
   const { data: students, isLoading: loadingStudents } = useCollection<Student>(usersQuery);
   const { data: studentAchievements, isLoading: loadingStudentAchievements } = useCollection<Achievement>(studentAchievementsQuery);
 
   // Data processing for Faculty
-  const verifiedCount = verifiedAchievements?.length ?? 0;
-  const pendingCount = pendingAchievements?.length ?? 0;
+  const verifiedCount = allAchievements?.filter(a => a.verificationStatus === 'verified').length ?? 0;
+  const pendingCount = allAchievements?.filter(a => a.verificationStatus === 'pending').length ?? 0;
   const studentCount = students?.length ?? 0;
   const totalAchievements = allAchievements?.length ?? 0;
 
@@ -81,15 +77,10 @@ export default function DashboardPage() {
     count,
   }));
   
-  const recentVerifiedQuery = useMemoFirebase(() => 
-    isFaculty ? query(
-      collectionGroup(firestore, 'achievements'), 
-      where('verificationStatus', '==', 'verified'),
-      orderBy('uploadDate', 'desc'),
-      limit(5)
-    ) : null, 
-  [firestore, isFaculty]);
-  const { data: recentVerified, isLoading: loadingRecent } = useCollection<Achievement>(recentVerifiedQuery);
+  const recentVerified = allAchievements
+    ?.filter(a => a.verificationStatus === 'verified')
+    .sort((a,b) => new Date(b.uploadDate).getTime() - new Date(a.uploadDate).getTime())
+    .slice(0, 5) ?? [];
 
   // Data processing for Students
   const studentTotal = studentAchievements?.length ?? 0;
@@ -112,7 +103,7 @@ export default function DashboardPage() {
     },
   };
 
-  const isLoading = isRoleLoading || (isFaculty && (loadingAll || loadingVerified || loadingPending || loadingStudents || loadingRecent)) || (!isFaculty && loadingStudentAchievements);
+  const isLoading = isRoleLoading || (isFaculty && (loadingAll || loadingStudents)) || (!isFaculty && loadingStudentAchievements);
 
   if (isFaculty) {
     return (

@@ -31,14 +31,6 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/roles_faculty/$(request.auth.uid));
     }
 
-    /**
-     * @description Secures student profiles. Only the owning user can read or write their profile. Faculty can read any user profile.
-     * @path /users/{userId}
-     * @allow (create) - A user can create their own profile if the userId matches their auth UID.
-     * @allow (get, list, update, delete) - A user can only access their own profile data.
-     * @deny (create) - A user cannot create a profile with a userId that doesn't match their auth UID.
-     * @principle Enforces user-ownership for profile management, with faculty read access.
-     */
     match /users/{userId} {
       allow get: if isOwner(userId) || isFaculty();
       allow list: if isFaculty(); // Faculty can list users for dashboard.
@@ -47,21 +39,11 @@ service cloud.firestore {
       allow delete: if isOwner(userId);
     }
 
-    /**
-     * @description Controls faculty role assignment. The presence of a document grants faculty status.
-     * @path /roles_faculty/{facultyId}
-     * @allow (get, list, create, update, delete) - For simplicity in this demo, anyone can manage roles. In production, this should be restricted to admins.
-     * @principle Grants faculty privileges based on document existence.
-     */
     match /roles_faculty/{facultyId} {
-      allow read, write: if true;
+      // For this demo, this is open. In production, restrict to admins.
+      allow read, write: if true; 
     }
-
-    /**
-     * @description Secures student achievements. Only the owning student can manage their achievements. Faculty have read access to all achievements and can update verification status.
-     * @path /users/{studentId}/achievements/{achievementId}
-     * @principle Enforces user-ownership for achievement management, with faculty oversight.
-     */
+    
     match /users/{studentId}/achievements/{achievementId} {
       allow get, list: if isOwner(studentId) || isFaculty();
       allow create: if isOwner(studentId) && request.resource.data.studentId == studentId;
@@ -70,11 +52,6 @@ service cloud.firestore {
       allow delete: if isOwner(studentId);
     }
 
-    /**
-     * @description Secures verification records for student achievements. Only faculty members can create verifications. Students can read verifications for their own achievements.
-     * @path /users/{studentId}/achievements/{achievementId}/verifications/{verificationId}
-     * @principle Restricts verification creation to faculty, allows student to see who verified.
-     */
     match /users/{studentId}/achievements/{achievementId}/verifications/{verificationId} {
       allow get, list: if isOwner(studentId) || isFaculty();
       allow create: if isFaculty();
@@ -83,7 +60,8 @@ service cloud.firestore {
 
     // Rule for collection group queries on 'achievements'
     match /{path=**}/achievements/{achievementId} {
-      allow read, list: if isFaculty();
+       allow list: if isFaculty();
+       allow read: if isFaculty();
     }
   }
 }
