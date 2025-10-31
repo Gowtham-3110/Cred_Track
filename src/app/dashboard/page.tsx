@@ -32,7 +32,7 @@ import {
 } from 'recharts';
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
-import { collection, collectionGroup, query, where, limit, orderBy, doc } from 'firebase/firestore';
+import { collection, collectionGroup, query, doc } from 'firebase/firestore';
 import type { Achievement, Student } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -51,12 +51,14 @@ export default function DashboardPage() {
 
   // Queries for achievements - Only for faculty
   const allAchievementsQuery = useMemoFirebase(() => {
+    // CRITICAL: Do not create the query until the user's role is confirmed to be faculty.
     if (areRolesLoading || !isFaculty) return null;
     return query(collectionGroup(firestore, 'achievements'));
   }, [firestore, areRolesLoading, isFaculty]);
   
   // Query for all users (for student count) - Only for faculty
   const usersQuery = useMemoFirebase(() => {
+    // CRITICAL: Do not create the query until the user's role is confirmed to be faculty.
     if (areRolesLoading || !isFaculty) return null;
     return collection(firestore, 'users');
   }, [firestore, areRolesLoading, isFaculty]);
@@ -64,11 +66,12 @@ export default function DashboardPage() {
 
   // Student-specific queries
   const studentAchievementsQuery = useMemoFirebase(() => {
+    // CRITICAL: Do not create the query until the user is confirmed and is NOT a faculty member.
     if (areRolesLoading || isFaculty || !user) return null;
     return collection(firestore, 'users', user.uid, 'achievements');
   }, [firestore, user, areRolesLoading, isFaculty]);
 
-  // Fetching data
+  // Fetching data. These hooks will safely wait for their queries to be non-null.
   const { data: allAchievements, isLoading: loadingAll } = useCollection<Achievement>(allAchievementsQuery);
   const { data: students, isLoading: loadingStudents } = useCollection<Student>(usersQuery);
   const { data: studentAchievements, isLoading: loadingStudentAchievements } = useCollection<Achievement>(studentAchievementsQuery);
@@ -116,7 +119,8 @@ export default function DashboardPage() {
       color: "hsl(var(--primary))",
     },
   };
-
+  
+  // This combined loading state is now more accurate.
   const isLoading = areRolesLoading || (isFaculty && (loadingAll || loadingStudents)) || (!isFaculty && loadingStudentAchievements);
 
   if (areRolesLoading) {
@@ -331,3 +335,5 @@ export default function DashboardPage() {
     </>
   )
 }
+
+    
