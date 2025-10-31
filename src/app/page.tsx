@@ -1,155 +1,140 @@
+'use client';
+
+import { useState } from 'react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { CheckCircle, BarChart2, FileText, Bot, Layers } from 'lucide-react';
+import { useAuth, initiateEmailSignIn, initiateEmailSignUp } from '@/firebase';
+import { useRouter } from 'next/navigation';
 import { Logo } from '@/components/logo';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useToast } from '@/hooks/use-toast';
 
-const features = [
-  {
-    title: 'Dashboard',
-    description: 'Centralized overview of all student achievement data.',
-    icon: <BarChart2 className="h-8 w-8 text-primary" />,
-  },
-  {
-    title: 'Activity Upload',
-    description: 'Students can easily upload certificates and evidence.',
-    icon: <FileText className="h-8 w-8 text-primary" />,
-  },
-  {
-    title: 'Approval System',
-    description: 'Faculty can securely verify and approve submissions.',
-    icon: <CheckCircle className="h-8 w-8 text-primary" />,
-  },
-  {
-    title: 'Portfolio Generation',
-    description: 'Automatically create verified digital portfolios for students.',
-    icon: <Bot className="h-8 w-8 text-primary" />,
-  },
-  {
-    title: 'Analytics Module',
-    description: 'Visualize trends and simplify accreditation reporting.',
-    icon: <Layers className="h-8 w-8 text-primary" />,
-  },
-];
+export default function LoginPage() {
+  const auth = useAuth();
+  const router = useRouter();
+  const { toast } = useToast();
 
-export default function Home() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+
+  const handleSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      initiateEmailSignIn(auth, email, password);
+      toast({ title: 'Sign in successful', description: 'Redirecting to your dashboard...' });
+      router.push('/dashboard');
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Sign in failed', description: error.message });
+    }
+  };
+
+  const handleSignUp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      initiateEmailSignUp(auth, email, password);
+      // Here you would typically also create a user document in Firestore
+      toast({ title: 'Sign up successful', description: 'Redirecting to your dashboard...' });
+      router.push('/dashboard');
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Sign up failed', description: error.message });
+    }
+  };
+
   return (
-    <div className="flex flex-col min-h-screen">
-      <header className="container mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        <Logo />
-      </header>
-      <main className="flex-1">
-        <section className="relative py-20 md:py-32">
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 top-0 h-full w-full bg-background [mask-image:radial-gradient(35%_100%_at_top,white,transparent)]"
-          ></div>
-           <div
-            aria-hidden="true"
-            className="absolute inset-0 h-full w-full"
-            style={{
-              background: 'radial-gradient(circle at top, rgba(103, 58, 183, 0.1), transparent 60%)',
-            }}
-          ></div>
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center relative">
-            <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-foreground">
-              Verified Student Achievement Tracker
-            </h1>
-            <p className="mt-6 text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto">
-              A centralized digital platform that helps colleges track, verify, and showcase all student achievements in one place.
-            </p>
-            <div className="mt-10 flex justify-center gap-4">
-              <Button asChild size="lg">
-                <Link href="/dashboard">Go to Dashboard</Link>
-              </Button>
-            </div>
-          </div>
-        </section>
-
-        <section className="py-16 bg-white/50 dark:bg-card/50">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold tracking-tight text-foreground">
-                The Core Idea
-              </h2>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
-                In today's competitive world, a simple transcript is not enough. 'Achieve Verified' addresses the challenge of scattered and unverified student accomplishments by creating a unified, trustworthy system.
-              </p>
-            </div>
-
-            <div className="grid md:grid-cols-2 gap-8 items-center">
-              <div>
-                <h3 className="text-2xl font-semibold text-foreground">Proposed Solution</h3>
-                <p className="mt-4 text-muted-foreground">
-                  Our platform enables students to upload their certificates and proofs of achievement. Faculty members can then review and digitally sign off on these submissions. The system then aggregates these verified records into a comprehensive, shareable digital portfolio, complete with analytics dashboards for institutional insights.
-                </p>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                {features.map((feature) => (
-                  <Card key={feature.title} className="text-center">
-                    <CardHeader>
-                      <div className="mx-auto bg-primary/10 p-3 rounded-full w-fit">
-                        {feature.icon}
+    <div className="flex flex-col min-h-screen items-center justify-center bg-background/60 p-4">
+       <div className="absolute top-8 left-8">
+         <Logo />
+       </div>
+      <Tabs defaultValue="student-signin" className="w-full max-w-md">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="student-signin">Student</TabsTrigger>
+          <TabsTrigger value="faculty-signin">Faculty</TabsTrigger>
+        </TabsList>
+        {/* Student Tabs */}
+        <TabsContent value="student-signin">
+          <Card>
+            <CardHeader>
+              <CardTitle>Student Login</CardTitle>
+              <CardDescription>Enter your credentials to access your achievement dashboard.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Tabs defaultValue='signin'>
+                <TabsList className="grid w-full grid-cols-2 mb-4">
+                  <TabsTrigger value="signin">Sign In</TabsTrigger>
+                  <TabsTrigger value="signup">Sign Up</TabsTrigger>
+                </TabsList>
+                <TabsContent value="signin">
+                   <form onSubmit={handleSignIn} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="email-student-in">Email</Label>
+                      <Input id="email-student-in" type="email" placeholder="m@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="password-student-in">Password</Label>
+                      <Input id="password-student-in" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+                    </div>
+                    <Button type="submit" className="w-full">Sign In</Button>
+                  </form>
+                </TabsContent>
+                <TabsContent value="signup">
+                   <form onSubmit={handleSignUp} className="space-y-4">
+                     <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="first-name">First name</Label>
+                          <Input id="first-name" placeholder="Max" required value={firstName} onChange={e => setFirstName(e.target.value)} />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="last-name">Last name</Label>
+                          <Input id="last-name" placeholder="Robinson" required value={lastName} onChange={e => setLastName(e.target.value)} />
+                        </div>
                       </div>
-                      <CardTitle className="mt-4">{feature.title}</CardTitle>
-                    </CardHeader>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+                    <div className="space-y-2">
+                      <Label htmlFor="email-student-up">Email</Label>
+                      <Input id="email-student-up" type="email" placeholder="m@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="password-student-up">Password</Label>
+                      <Input id="password-student-up" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+                    </div>
+                    <Button type="submit" className="w-full">Sign Up</Button>
+                  </form>
+                </TabsContent>
+              </Tabs>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-        <section className="py-16">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold tracking-tight text-foreground">
-                Impact and Benefits
-              </h2>
-            </div>
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Reduced Faculty Workload</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-muted-foreground">Streamlines the verification process, saving valuable faculty time.</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader>
-                  <CardTitle>Simplified Accreditation</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-muted-foreground">Provides instant, verifiable data for accreditation bodies.</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader>
-                  <CardTitle>Enhanced Transparency</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-muted-foreground">Creates a single source of truth for all student achievements.</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader>
-                  <CardTitle>Improved Employability</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-muted-foreground">Students can easily share a verified, professional portfolio with employers.</p>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer className="py-6 border-t">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} Achieve Verified. All rights reserved.</p>
-        </div>
-      </footer>
+        {/* Faculty Tabs */}
+        <TabsContent value="faculty-signin">
+          <Card>
+            <CardHeader>
+              <CardTitle>Faculty Login</CardTitle>
+              <CardDescription>Enter your credentials to access the verification portal.</CardDescription>
+            </CardHeader>
+            <CardContent>
+               <form onSubmit={handleSignIn} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email-faculty-in">Email</Label>
+                  <Input id="email-faculty-in" type="email" placeholder="m@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="password-faculty-in">Password</Label>
+                  <Input id="password-faculty-in" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+                </div>
+                <Button type="submit" className="w-full">Sign In</Button>
+                 <div className="mt-4 text-center text-sm">
+                  Faculty accounts are provisioned by an administrator.
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

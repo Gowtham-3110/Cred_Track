@@ -4,14 +4,35 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { studentUser, achievements } from '@/lib/data';
-import { Share2, Award, Calendar, CheckCircle, Clock } from 'lucide-react';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { Achievement } from '@/lib/data';
+import { Share2, Award, Calendar, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
+import { collection, query, where } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function PortfolioPage() {
-  const allUserAchievements = achievements.filter((a) => a.studentId === studentUser.id);
-  const verifiedAchievements = allUserAchievements.filter((a) => a.status === 'Verified');
-  const pendingCount = allUserAchievements.filter(a => a.status === 'Pending').length;
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const achievementsQuery = useMemoFirebase(() => 
+    user
+      ? query(
+          collection(firestore, 'users', user.uid, 'achievements'),
+          where('verificationStatus', '==', 'verified')
+        )
+      : null
+  , [firestore, user]);
+  const { data: verifiedAchievements, isLoading } = useCollection<Achievement>(achievementsQuery);
+  
+  const allAchievementsQuery = useMemoFirebase(() => 
+    user
+      ? collection(firestore, 'users', user.uid, 'achievements')
+      : null
+  , [firestore, user]);
+  const { data: allUserAchievements } = useCollection<Achievement>(allAchievementsQuery);
+  const pendingCount = allUserAchievements?.filter(a => a.verificationStatus === 'pending').length ?? 0;
+
 
   const categoryIcon = (category: string) => {
     switch (category) {
@@ -24,6 +45,32 @@ export default function PortfolioPage() {
     }
   }
 
+  if (isLoading || !user) {
+    return (
+        <div className="w-full max-w-4xl mx-auto">
+            <Card className="overflow-hidden">
+                 <Skeleton className="h-32 w-full" />
+                 <CardContent className="p-6">
+                    <div className="flex items-start gap-4 -mt-20">
+                         <Skeleton className="h-24 w-24 rounded-full border-4 border-background" />
+                         <div className="grid gap-1 pt-20">
+                            <Skeleton className="h-8 w-48" />
+                            <Skeleton className="h-4 w-64" />
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+            <div className="mt-6">
+                <Skeleton className="h-8 w-64 mb-4" />
+                <div className="grid gap-6">
+                    <Skeleton className="h-32 w-full" />
+                    <Skeleton className="h-32 w-full" />
+                </div>
+            </div>
+        </div>
+    )
+  }
+
   return (
     <div className="w-full max-w-4xl mx-auto">
       <Card className="overflow-hidden">
@@ -31,12 +78,12 @@ export default function PortfolioPage() {
         <CardContent className="p-6">
           <div className="flex items-start gap-4 -mt-20">
             <Avatar className="h-24 w-24 border-4 border-background">
-              <AvatarImage src={studentUser.avatar.imageUrl} />
-              <AvatarFallback>{studentUser.name.charAt(0)}</AvatarFallback>
+              <AvatarImage src={user.photoURL || ''} />
+              <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
             <div className="grid gap-1 pt-20">
-              <h1 className="text-3xl font-bold">{studentUser.name}</h1>
-              <p className="text-muted-foreground">{studentUser.email}</p>
+              <h1 className="text-3xl font-bold">{user.displayName || 'Student'}</h1>
+              <p className="text-muted-foreground">{user.email}</p>
             </div>
             <Button variant="outline" size="icon" className="ml-auto">
               <Share2 className="h-4 w-4" />
@@ -49,7 +96,7 @@ export default function PortfolioPage() {
       <div className="mt-6">
         <h2 className="text-2xl font-semibold mb-4">Verified Achievements</h2>
         <div className="grid gap-6">
-          {verifiedAchievements.length > 0 ? (
+          {verifiedAchievements && verifiedAchievements.length > 0 ? (
             verifiedAchievements.map((achievement) => (
               <Card key={achievement.id} className="transition-all hover:shadow-md">
                 <CardHeader className="grid grid-cols-[1fr_auto] items-start gap-4 space-y-0">
@@ -72,9 +119,9 @@ export default function PortfolioPage() {
                         </div>
                          <div className="flex items-center">
                             <CheckCircle className="mr-1 h-3 w-3 text-primary" />
-                            Verified on {new Date(achievement.verifiedDate!).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                            Verified
                         </div>
-                         <Badge variant="default">{achievement.status}</Badge>
+                         <Badge variant="default">{achievement.verificationStatus}</Badge>
                     </div>
                 </CardContent>
               </Card>

@@ -15,14 +15,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import {
   BookUser,
   CheckCircle2,
   FileClock,
   Users,
 } from 'lucide-react';
-import { achievements, students } from '@/lib/data';
 import {
   Bar,
   BarChart as RechartsBarChart,
@@ -33,16 +31,38 @@ import {
   CartesianGrid,
 } from 'recharts';
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { collection, collectionGroup, query, where, limit, orderBy } from 'firebase/firestore';
+import type { Achievement, Student } from '@/lib/data';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function DashboardPage() {
-  const verifiedCount = achievements.filter((a) => a.status === 'Verified').length;
-  const pendingCount = achievements.filter((a) => a.status === 'Pending').length;
-  const studentCount = students.length;
+  const firestore = useFirestore();
+  const { user } = useUser();
 
-  const categoryCounts = achievements.reduce((acc, achievement) => {
+  // Queries for achievements
+  const allAchievementsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'achievements')), [firestore]);
+  const verifiedAchievementsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'achievements'), where('verificationStatus', '==', 'verified')), [firestore]);
+  const pendingAchievementsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'achievements'), where('verificationStatus', '==', 'pending')), [firestore]);
+  
+  // Query for all users (for student count)
+  const usersQuery = useMemoFirebase(() => collection(firestore, 'users'), [firestore]);
+
+  // Fetching data
+  const { data: allAchievements, isLoading: loadingAll } = useCollection<Achievement>(allAchievementsQuery);
+  const { data: verifiedAchievements, isLoading: loadingVerified } = useCollection<Achievement>(verifiedAchievementsQuery);
+  const { data: pendingAchievements, isLoading: loadingPending } = useCollection<Achievement>(pendingAchievementsQuery);
+  const { data: students, isLoading: loadingStudents } = useCollection<Student>(usersQuery);
+
+  const verifiedCount = verifiedAchievements?.length ?? 0;
+  const pendingCount = pendingAchievements?.length ?? 0;
+  const studentCount = students?.length ?? 0;
+  const totalAchievements = allAchievements?.length ?? 0;
+
+  const categoryCounts = allAchievements?.reduce((acc, achievement) => {
     acc[achievement.category] = (acc[achievement.category] || 0) + 1;
     return acc;
-  }, {} as Record<string, number>);
+  }, {} as Record<string, number>) ?? {};
 
   const chartData = Object.entries(categoryCounts).map(([name, count]) => ({
     name,
@@ -55,11 +75,19 @@ export default function DashboardPage() {
       color: "hsl(var(--primary))",
     },
   };
+  
+  const recentVerifiedQuery = useMemoFirebase(() => 
+    query(
+      collectionGroup(firestore, 'achievements'), 
+      where('verificationStatus', '==', 'verified'),
+      orderBy('uploadDate', 'desc'),
+      limit(5)
+    ), 
+  [firestore]);
+  const { data: recentVerified, isLoading: loadingRecent } = useCollection<Achievement>(recentVerifiedQuery);
 
-  const recentVerified = achievements
-    .filter((a) => a.status === 'Verified')
-    .sort((a, b) => new Date(b.verifiedDate!).getTime() - new Date(a.verifiedDate!).getTime())
-    .slice(0, 5);
+  const isLoading = loadingAll || loadingVerified || loadingPending || loadingStudents || loadingRecent;
+
 
   return (
     <>
@@ -70,7 +98,7 @@ export default function DashboardPage() {
             <BookUser className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{achievements.length}</div>
+            {isLoading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{totalAchievements}</div>}
             <p className="text-xs text-muted-foreground">Across all students</p>
           </CardContent>
         </Card>
@@ -80,7 +108,7 @@ export default function DashboardPage() {
             <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{verifiedCount}</div>
+            {isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">{verifiedCount}</div>}
             <p className="text-xs text-muted-foreground">Authentic and approved</p>
           </CardContent>
         </Card>
@@ -90,7 +118,7 @@ export default function DashboardPage() {
             <FileClock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{pendingCount}</div>
+            {isLoading ? <Skeleton className="h-8 w-10" /> : <div className="text-2xl font-bold">{pendingCount}</div>}
             <p className="text-xs text-muted-foreground">Submissions to review</p>
           </CardContent>
         </Card>
@@ -100,7 +128,7 @@ export default function DashboardPage() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{studentCount}</div>
+             {isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">{studentCount}</div>}
             <p className="text-xs text-muted-foreground">Actively tracked</p>
           </CardContent>
         </Card>
@@ -116,6 +144,7 @@ export default function DashboardPage() {
             </div>
           </CardHeader>
           <CardContent>
+            {isLoading ? <Skeleton className="h-[350px] w-full" /> : (
             <ChartContainer config={chartConfig} className="min-h-[350px] w-full">
               <RechartsBarChart data={chartData} accessibilityLayer>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -140,6 +169,7 @@ export default function DashboardPage() {
                 <Bar dataKey="count" fill="var(--color-count)" radius={[4, 4, 0, 0]} />
               </RechartsBarChart>
             </ChartContainer>
+            )}
           </CardContent>
         </Card>
         <Card>
@@ -158,14 +188,18 @@ export default function DashboardPage() {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {recentVerified.map((achievement) => (
+                    {isLoading && <TableRow><TableCell colSpan={2}><Skeleton className="h-6 w-full"/></TableCell></TableRow>}
+                    {recentVerified?.map((achievement) => {
+                      const studentName = students?.find(s => s.id === achievement.studentId)?.name ?? 'Unknown';
+                      return (
                         <TableRow key={achievement.id}>
                             <TableCell>
-                                <div className="font-medium">{students.find(s => s.id === achievement.studentId)?.name}</div>
+                                <div className="font-medium">{studentName}</div>
                             </TableCell>
                             <TableCell>{achievement.title}</TableCell>
                         </TableRow>
-                    ))}
+                      )
+                    })}
                 </TableBody>
             </Table>
           </CardContent>

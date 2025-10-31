@@ -1,26 +1,35 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   BarChart2,
   CheckSquare,
   FileText,
   LayoutDashboard,
   Menu,
+  ShieldCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Logo } from '@/components/logo';
 import { UserNav } from '@/components/user-nav';
 import { cn } from '@/lib/utils';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { useEffect } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 
-const navItems = [
+const studentNavItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { href: '/dashboard/achievements', icon: FileText, label: 'My Achievements' },
-  { href: '/dashboard/verify', icon: CheckSquare, label: 'Verify' },
   { href: '/dashboard/portfolio', icon: BarChart2, label: 'Portfolio' },
 ];
+
+const facultyNavItems = [
+    { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+    { href: '/dashboard/verify', icon: CheckSquare, label: 'Verify Achievements' },
+]
 
 export default function DashboardLayout({
   children,
@@ -28,6 +37,27 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+  const firestore = useFirestore();
+
+  const facultyRoleRef = useMemoFirebase(() => 
+    user ? doc(firestore, 'roles_faculty', user.uid) : null
+  , [firestore, user]);
+  
+  const { data: facultyRole, isLoading: isRoleLoading } = useDoc(facultyRoleRef);
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/');
+    }
+  }, [isUserLoading, user, router]);
+
+  const isFaculty = facultyRole && !isRoleLoading;
+  const navItems = isFaculty ? facultyNavItems : studentNavItems;
+  
+  const isLoading = isUserLoading || isRoleLoading;
+
 
   const navLinks = (
     <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
@@ -46,6 +76,32 @@ export default function DashboardLayout({
       ))}
     </nav>
   );
+  
+  if (isLoading) {
+      return (
+        <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
+            <div className="hidden border-r bg-card md:block p-4">
+                <Skeleton className="h-[40px] w-[180px] mb-8" />
+                <div className="space-y-2">
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                </div>
+            </div>
+            <div className="flex flex-col">
+                 <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6">
+                    <div className="w-full flex-1"></div>
+                    <Skeleton className="h-9 w-9 rounded-full" />
+                </header>
+                <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background/60">
+                    <Skeleton className="h-32 w-full" />
+                    <Skeleton className="h-64 w-full" />
+                </main>
+            </div>
+        </div>
+      )
+  }
+
 
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
@@ -76,7 +132,12 @@ export default function DashboardLayout({
             </SheetContent>
           </Sheet>
           <div className="w-full flex-1">
-            {/* Can add search here if needed */}
+            {isFaculty && (
+                <div className='flex items-center gap-2 text-sm font-semibold text-primary'>
+                    <ShieldCheck className='h-5 w-5'/>
+                    <span>Faculty Mode</span>
+                </div>
+            )}
           </div>
           <UserNav />
         </header>

@@ -1,10 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  File,
-  PlusCircle,
-} from 'lucide-react';
+import { PlusCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -40,30 +37,36 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { achievements as allAchievements, studentUser } from '@/lib/data';
-import type { Achievement } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
+import { useCollection, useUser, useFirestore, addDocumentNonBlocking, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
+import type { Achievement } from '@/lib/data';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function AchievementsPage() {
-  const [achievements, setAchievements] = useState<Achievement[]>(allAchievements);
-  const userAchievements = achievements.filter((a) => a.studentId === studentUser.id);
-
-
+  const { user } = useUser();
+  const firestore = useFirestore();
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const { toast } = useToast();
 
-  const handleAddAchievement = (newAchievementData: Omit<Achievement, 'id' | 'studentId' | 'status'>) => {
-    const newAchievement: Achievement = {
-      id: `a${achievements.length + 1}`,
-      studentId: studentUser.id,
-      status: 'Pending',
+  const achievementsQuery = useMemoFirebase(() => 
+    user ? collection(firestore, 'users', user.uid, 'achievements') : null
+  , [firestore, user]);
+
+  const { data: achievements, isLoading } = useCollection<Achievement>(achievementsQuery);
+
+  const handleAddAchievement = async (newAchievementData: Omit<Achievement, 'id' | 'studentId' | 'verificationStatus' | 'uploadDate'>) => {
+    if (!user) return;
+
+    const newAchievement = {
+      studentId: user.uid,
+      verificationStatus: 'pending',
+      uploadDate: new Date().toISOString(),
       ...newAchievementData,
     };
     
-    // In a real app, this would be an API call.
-    // For now, we'll update the mock data source directly.
-    allAchievements.unshift(newAchievement);
-    setAchievements([...allAchievements]);
+    const achievementsCollection = collection(firestore, 'users', user.uid, 'achievements');
+    addDocumentNonBlocking(achievementsCollection, newAchievement);
 
     setIsSheetOpen(false);
     toast({
@@ -72,13 +75,13 @@ export default function AchievementsPage() {
     });
   };
   
-  const getStatusVariant = (status: Achievement['status']) => {
+  const getStatusVariant = (status: Achievement['verificationStatus']) => {
     switch (status) {
-      case 'Verified':
+      case 'verified':
         return 'default';
-      case 'Pending':
+      case 'pending':
         return 'secondary';
-      case 'Rejected':
+      case 'rejected':
         return 'destructive';
       default:
         return 'outline';
@@ -130,7 +133,17 @@ export default function AchievementsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {userAchievements.map((achievement) => (
+              {isLoading && (
+                <>
+                  <TableRow>
+                    <TableCell colSpan={4}><Skeleton className="h-6 w-full" /></TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell colSpan={4}><Skeleton className="h-6 w-full" /></TableCell>
+                  </TableRow>
+                </>
+              )}
+              {!isLoading && achievements?.map((achievement) => (
                 <TableRow key={achievement.id}>
                   <TableCell className="font-medium">{achievement.title}</TableCell>
                   <TableCell>{achievement.category}</TableCell>
@@ -138,12 +151,19 @@ export default function AchievementsPage() {
                     {new Date(achievement.date).toLocaleDateString()}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={getStatusVariant(achievement.status)}>
-                      {achievement.status}
+                    <Badge variant={getStatusVariant(achievement.verificationStatus)}>
+                      {achievement.verificationStatus}
                     </Badge>
                   </TableCell>
                 </TableRow>
               ))}
+              {!isLoading && achievements?.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={4} className="h-24 text-center">
+                    You haven't uploaded any achievements yet.
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>
