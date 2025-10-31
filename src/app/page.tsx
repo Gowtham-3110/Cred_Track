@@ -69,7 +69,8 @@ export default function LoginPage() {
 
       toast({ title: 'Sign up successful', description: 'Redirecting to your dashboard...' });
       router.push('/dashboard');
-    } catch (error: any) {
+    } catch (error: any)
+{
       console.error("Sign-up failed:", error);
       toast({
         variant: 'destructive',
