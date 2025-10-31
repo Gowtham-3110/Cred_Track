@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useAuth, initiateEmailSignIn, initiateEmailSignUp } from '@/firebase';
+import { useAuth, useFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { Logo } from '@/components/logo';
 import { Button } from '@/components/ui/button';
@@ -20,8 +20,7 @@ import { getFirestore, doc, setDoc } from 'firebase/firestore';
 import { Auth, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 
 export default function LoginPage() {
-  const auth = useAuth();
-  const firestore = getFirestore();
+  const { auth, firestore } = useFirebase();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -39,13 +38,13 @@ export default function LoginPage() {
       toast({ title: 'Sign in successful', description: 'Redirecting to your dashboard...' });
       router.push('/dashboard');
     } catch (error: any) {
-      console.error(error);
+      console.error("Sign-in failed:", error);
       toast({
         variant: 'destructive',
         title: 'Sign in failed',
         description: error.code === 'auth/invalid-credential' 
-            ? 'Invalid email or password.'
-            : error.message,
+            ? 'Invalid email or password. Please try again.'
+            : 'An unexpected error occurred. Please try again.',
       });
     } finally {
         setIsSubmitting(false);
@@ -70,13 +69,14 @@ export default function LoginPage() {
 
       toast({ title: 'Sign up successful', description: 'Redirecting to your dashboard...' });
       router.push('/dashboard');
-    } catch (error: any)
-     {
-      console.error(error);
+    } catch (error: any) {
+      console.error("Sign-up failed:", error);
       toast({
         variant: 'destructive',
         title: 'Sign up failed',
-        description: error.message,
+        description: error.code === 'auth/email-already-in-use'
+            ? 'This email is already registered. Please sign in.'
+            : 'An unexpected error occurred. Please try again.',
       });
     } finally {
         setIsSubmitting(false);
