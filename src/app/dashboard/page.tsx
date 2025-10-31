@@ -80,7 +80,8 @@ export default function DashboardPage() {
   const totalAchievements = allAchievements?.length ?? 0;
 
   const categoryCounts = allAchievements?.reduce((acc, achievement) => {
-    acc[achievement.category] = (acc[achievement.category] || 0) + 1;
+    const category = achievement.category || 'Uncategorized';
+    acc[category] = (acc[category] || 0) + 1;
     return acc;
   }, {} as Record<string, number>) ?? {};
 
@@ -99,7 +100,8 @@ export default function DashboardPage() {
   const studentVerified = studentAchievements?.filter(a => a.verificationStatus === 'verified').length ?? 0;
   const studentPending = studentAchievements?.filter(a => a.verificationStatus === 'pending').length ?? 0;
   const studentCategoryCounts = studentAchievements?.reduce((acc, achievement) => {
-    acc[achievement.category] = (acc[achievement.category] || 0) + 1;
+    const category = achievement.category || 'Uncategorized';
+    acc[category] = (acc[category] || 0) + 1;
     return acc;
   }, {} as Record<string, number>) ?? {};
   const studentChartData = Object.entries(studentCategoryCounts).map(([name, count]) => ({
