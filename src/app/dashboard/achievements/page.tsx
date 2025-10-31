@@ -42,6 +42,7 @@ import {
 } from '@/components/ui/select';
 import { achievements, studentUser } from '@/lib/data';
 import type { Achievement } from '@/lib/data';
+import { useToast } from '@/hooks/use-toast';
 
 export default function AchievementsPage() {
   const [userAchievements, setUserAchievements] = useState<Achievement[]>(
@@ -49,6 +50,7 @@ export default function AchievementsPage() {
   );
 
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const { toast } = useToast();
 
   const handleAddAchievement = (newAchievementData: Omit<Achievement, 'id' | 'studentId' | 'status'>) => {
     const newAchievement: Achievement = {
@@ -59,6 +61,10 @@ export default function AchievementsPage() {
     };
     setUserAchievements(prev => [newAchievement, ...prev]);
     setIsSheetOpen(false);
+    toast({
+      title: 'Achievement Uploaded',
+      description: `"${newAchievement.title}" has been submitted for verification.`,
+    });
   };
   
   const getStatusVariant = (status: Achievement['status']) => {
