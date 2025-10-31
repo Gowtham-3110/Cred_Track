@@ -63,8 +63,7 @@ service cloud.firestore {
      * @principle Enforces user-ownership for achievement management, with faculty oversight.
      */
     match /users/{studentId}/achievements/{achievementId} {
-      allow get: if isOwner(studentId) || isFaculty();
-      allow list: if isOwner(studentId) || isFaculty();
+      allow get, list: if isOwner(studentId) || isFaculty();
       allow create: if isOwner(studentId) && request.resource.data.studentId == studentId;
       // Student can update their own non-status fields. Faculty can update status.
       allow update: if (isOwner(studentId) && request.resource.data.studentId == resource.data.studentId && request.resource.data.verificationStatus == resource.data.verificationStatus) || (isFaculty() && request.resource.data.studentId == resource.data.studentId);
@@ -84,8 +83,7 @@ service cloud.firestore {
 
     // Rule for collection group queries on 'achievements'
     match /{path=**}/achievements/{achievementId} {
-      allow list: if isFaculty();
-      allow get: if isFaculty();
+      allow read, list: if isFaculty();
     }
   }
 }
