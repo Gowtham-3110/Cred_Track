@@ -46,15 +46,17 @@ export default function DashboardPage() {
   
   const { data: facultyRole, isLoading: isRoleLoading } = useDoc(facultyRoleRef);
   const isFaculty = !!facultyRole;
+  
+  const areRolesLoading = isUserLoading || isRoleLoading;
 
   // Queries for achievements - Only for faculty
-  const allAchievementsQuery = useMemoFirebase(() => isFaculty ? query(collectionGroup(firestore, 'achievements')) : null, [firestore, isFaculty]);
+  const allAchievementsQuery = useMemoFirebase(() => !areRolesLoading && isFaculty ? query(collectionGroup(firestore, 'achievements')) : null, [firestore, areRolesLoading, isFaculty]);
   
   // Query for all users (for student count) - Only for faculty
-  const usersQuery = useMemoFirebase(() => isFaculty ? collection(firestore, 'users') : null, [firestore, isFaculty]);
+  const usersQuery = useMemoFirebase(() => !areRolesLoading && isFaculty ? collection(firestore, 'users') : null, [firestore, areRolesLoading, isFaculty]);
 
   // Student-specific queries
-  const studentAchievementsQuery = useMemoFirebase(() => user && !isFaculty ? collection(firestore, 'users', user.uid, 'achievements') : null, [firestore, user, isFaculty]);
+  const studentAchievementsQuery = useMemoFirebase(() => user && !areRolesLoading && !isFaculty ? collection(firestore, 'users', user.uid, 'achievements') : null, [firestore, user, areRolesLoading, isFaculty]);
 
   // Fetching data
   const { data: allAchievements, isLoading: loadingAll } = useCollection<Achievement>(allAchievementsQuery);
@@ -103,7 +105,25 @@ export default function DashboardPage() {
     },
   };
 
-  const isLoading = isUserLoading || isRoleLoading || (isFaculty && (loadingAll || loadingStudents)) || (!isFaculty && loadingStudentAchievements);
+  const isLoading = areRolesLoading || (isFaculty && (loadingAll || loadingStudents)) || (!isFaculty && loadingStudentAchievements);
+
+  if (isLoading && !isFaculty && !studentAchievements) {
+    // Initial loading state for everyone before role is determined
+     return (
+       <>
+         <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-4">
+           <Card><CardHeader><Skeleton className="h-4 w-2/3" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
+           <Card><CardHeader><Skeleton className="h-4 w-2/3" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
+           <Card><CardHeader><Skeleton className="h-4 w-2/3" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
+           <Card><CardHeader><Skeleton className="h-4 w-2/3" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /></CardContent></Card>
+         </div>
+         <div className="grid gap-4 md:gap-8 lg:grid-cols-2 xl:grid-cols-3">
+           <Card className="xl:col-span-2"><CardHeader><Skeleton className="h-8 w-1/3" /></CardHeader><CardContent><Skeleton className="h-[350px] w-full" /></CardContent></Card>
+           <Card><CardHeader><Skeleton className="h-8 w-1/3" /></CardHeader><CardContent><Skeleton className="h-[350px] w-full" /></CardContent></Card>
+         </div>
+       </>
+     )
+  }
 
   if (isFaculty) {
     return (
@@ -300,3 +320,5 @@ export default function DashboardPage() {
     </>
   )
 }
+
+    
