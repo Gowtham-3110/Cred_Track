@@ -69,9 +69,6 @@ service cloud.firestore {
       // Student can update their own non-status fields. Faculty can update status.
       allow update: if (isOwner(studentId) && request.resource.data.studentId == resource.data.studentId && request.resource.data.verificationStatus == resource.data.verificationStatus) || (isFaculty() && request.resource.data.studentId == resource.data.studentId);
       allow delete: if isOwner(studentId);
-
-      // This is for collection group queries. Faculty can list all achievements.
-      allow list: if isFaculty();
     }
 
     /**
@@ -83,6 +80,12 @@ service cloud.firestore {
       allow get, list: if isOwner(studentId) || isFaculty();
       allow create: if isFaculty();
       allow update, delete: if false; // Verifications are immutable
+    }
+
+    // Rule for collection group queries on 'achievements'
+    match /{path=**}/achievements/{achievementId} {
+      allow list: if isFaculty();
+      allow get: if isFaculty();
     }
   }
 }
