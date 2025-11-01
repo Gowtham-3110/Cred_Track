@@ -109,7 +109,8 @@ export default function LoginPage() {
         if (additionalUserInfo?.isNewUser) {
             const nameParts = user.displayName?.split(' ') || [];
             const firstName = nameParts[0] || 'New';
-            const lastName = nameParts.slice(1).join(' ') || 'User';
+            const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : 'User';
+            const displayName = user.displayName || `${firstName} ${lastName}`;
 
             // For Google sign-in, we assume they are students.
             // Faculty accounts are expected to be provisioned separately or via email signup.
@@ -117,7 +118,7 @@ export default function LoginPage() {
                 id: user.uid,
                 firstName: firstName,
                 lastName: lastName,
-                name: user.displayName,
+                name: displayName,
                 email: user.email,
             });
              toast({ title: 'Account created!', description: 'Welcome! Redirecting to your dashboard...' });
