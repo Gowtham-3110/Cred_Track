@@ -93,6 +93,11 @@
           "type": "string",
           "description": "Link to supporting evidence for the achievement.",
           "format": "uri"
+        },
+        "status": {
+            "type": "string",
+            "description": "The verification status of the achievement.",
+            "enum": ["Pending", "Approved", "Rejected"]
         }
       },
       "required": [
@@ -101,7 +106,7 @@
         "title",
         "description",
         "uploadDate",
-        "supportingEvidenceLink"
+        "status"
       ]
     }
   },

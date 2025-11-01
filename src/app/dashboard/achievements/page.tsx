@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { PlusCircle, CheckCircle } from 'lucide-react';
+import { PlusCircle, CheckCircle, Clock, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -39,9 +39,38 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { useCollection, useUser, useFirestore, addDocumentNonBlocking, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { collection, orderBy, query } from 'firebase/firestore';
 import type { Achievement } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
+
+const StatusBadge = ({ status }: { status: Achievement['status'] }) => {
+    switch (status) {
+        case 'Approved':
+            return (
+                <Badge variant="default" className="bg-green-500 hover:bg-green-600">
+                    <CheckCircle className="mr-1 h-3 w-3" />
+                    Approved
+                </Badge>
+            );
+        case 'Pending':
+            return (
+                <Badge variant="secondary">
+                    <Clock className="mr-1 h-3 w-3" />
+                    Pending
+                </Badge>
+            );
+        case 'Rejected':
+            return (
+                <Badge variant="destructive">
+                    <XCircle className="mr-1 h-3 w-3" />
+                    Rejected
+                </Badge>
+            );
+        default:
+            return <Badge variant="outline">Unknown</Badge>;
+    }
+};
 
 export default function AchievementsPage() {
   const { user } = useUser();
@@ -50,17 +79,18 @@ export default function AchievementsPage() {
   const { toast } = useToast();
 
   const achievementsQuery = useMemoFirebase(() => 
-    user ? collection(firestore, 'users', user.uid, 'achievements') : null
+    user ? query(collection(firestore, 'users', user.uid, 'achievements'), orderBy('uploadDate', 'desc')) : null
   , [firestore, user]);
 
   const { data: achievements, isLoading } = useCollection<Achievement>(achievementsQuery);
 
-  const handleAddAchievement = async (newAchievementData: Omit<Achievement, 'id' | 'studentId' | 'uploadDate'>) => {
+  const handleAddAchievement = async (newAchievementData: Omit<Achievement, 'id' | 'studentId' | 'uploadDate' | 'status'>) => {
     if (!user) return;
 
-    const newAchievement = {
+    const newAchievement: Omit<Achievement, 'id'> = {
       studentId: user.uid,
       uploadDate: new Date().toISOString(),
+      status: 'Pending',
       ...newAchievementData,
     };
     
@@ -69,8 +99,8 @@ export default function AchievementsPage() {
 
     setIsSheetOpen(false);
     toast({
-      title: 'Achievement Added',
-      description: `"${newAchievement.title}" has been added to your portfolio.`,
+      title: 'Achievement Submitted',
+      description: `"${newAchievement.title}" has been submitted for verification.`,
     });
   };
 
@@ -105,8 +135,8 @@ export default function AchievementsPage() {
       </div>
       <Card>
         <CardHeader>
-            <CardTitle>My Achievements</CardTitle>
-            <CardDescription>A list of all your achievements.</CardDescription>
+            <CardTitle>My Submissions</CardTitle>
+            <CardDescription>A list of all your achievements and their verification status.</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -137,10 +167,7 @@ export default function AchievementsPage() {
                     {new Date(achievement.date).toLocaleDateString()}
                   </TableCell>
                   <TableCell>
-                    <Badge variant="default">
-                      <CheckCircle className="mr-1 h-3 w-3"/>
-                      Approved
-                    </Badge>
+                    <StatusBadge status={achievement.status} />
                   </TableCell>
                 </TableRow>
               ))}
@@ -211,7 +238,7 @@ function AchievementForm({ onSubmit }: { onSubmit: (data: any) => void }) {
         <Label htmlFor="evidence">Evidence (PDF, JPG, PNG)</Label>
         <Input id="evidence" name="evidence" type="file" />
       </div>
-      <Button type="submit" className="mt-4">Add Achievement</Button>
+      <Button type="submit" className="mt-4">Submit for Verification</Button>
     </form>
   );
 }

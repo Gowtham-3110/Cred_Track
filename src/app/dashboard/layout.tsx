@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Menu,
   ShieldCheck,
+  CheckSquare,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -27,6 +28,7 @@ const studentNavItems = [
 
 const facultyNavItems = [
     { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+    { href: '/dashboard/verification', icon: CheckSquare, label: 'Verification' },
 ]
 
 export default function DashboardLayout({

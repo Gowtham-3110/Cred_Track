@@ -1,3 +1,4 @@
+'use client';
 import { ImagePlaceholder, PlaceHolderImages } from '@/lib/placeholder-images';
 
 export type Student = {
@@ -17,6 +18,7 @@ export type Achievement = {
   description: string;
   supportingEvidenceLink?: string;
   uploadDate: string; // ISO string
+  status: 'Pending' | 'Approved' | 'Rejected';
 };
 
 

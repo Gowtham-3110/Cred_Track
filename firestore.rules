@@ -4,12 +4,7 @@
  * Core Philosophy:
  * This ruleset enforces a strict, path-based ownership model for student data. 
  * Students can only manage their own achievements. Faculty members have read-only access to all student and achievement 
- * data for analytics purposes.
- *
- * Data Structure:
- * - /users/{userId}: Stores student profile information. Access is restricted to the owning user. Faculty can read.
- * - /roles_faculty/{facultyId}: Presence of a document indicates faculty status.
- * - /users/{studentId}/achievements/{achievementId}: Stores achievement data. Access is restricted to the owning student. Faculty can read.
+ * data for analytics and verification purposes, and can update the 'status' of achievements.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -23,11 +18,15 @@ service cloud.firestore {
     function isFaculty() {
       return exists(/databases/$(database)/documents/roles_faculty/$(request.auth.uid));
     }
+    
+    function isChangingOnlyStatus() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+    }
 
     // Rules for the 'users' collection (students)
     match /users/{userId} {
       allow get: if isOwner(userId) || isFaculty();
-      allow list: if isFaculty(); // Faculty can list all users.
+      allow list: if isFaculty(); 
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isOwner(userId);
       allow delete: if isOwner(userId);
@@ -36,13 +35,18 @@ service cloud.firestore {
       match /achievements/{achievementId} {
         allow get, list: if isOwner(userId) || isFaculty();
         allow create: if isOwner(userId) && request.resource.data.studentId == userId;
-        allow update, delete: if isOwner(userId);
+        
+        // Students can't update achievements once submitted.
+        // Faculty can update ONLY the 'status' field.
+        allow update: if isFaculty() && isChangingOnlyStatus();
+        
+        // Only owners can delete.
+        allow delete: if isOwner(userId);
       }
     }
 
     // Rules for faculty roles
     match /roles_faculty/{facultyId} {
-      // Allow read for anyone authenticated to check roles.
       // For this demo, any authenticated user can write to become a faculty member.
       // In production, this should be restricted to admins.
       allow read, write: if request.auth != null; 

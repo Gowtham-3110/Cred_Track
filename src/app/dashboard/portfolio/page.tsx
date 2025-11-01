@@ -7,7 +7,7 @@ import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebas
 import { Achievement } from '@/lib/data';
 import { Share2, Award, Calendar, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
-import { collection } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function PortfolioPage() {
@@ -16,9 +16,10 @@ export default function PortfolioPage() {
 
   const achievementsQuery = useMemoFirebase(() => 
     user
-      ? collection(firestore, 'users', user.uid, 'achievements')
+      ? query(collection(firestore, 'users', user.uid, 'achievements'), where('status', '==', 'Approved'))
       : null
   , [firestore, user]);
+
   const { data: achievements, isLoading } = useCollection<Achievement>(achievementsQuery);
   
   const categoryIcon = (category: string) => {
@@ -81,7 +82,7 @@ export default function PortfolioPage() {
       </Card>
 
       <div className="mt-6">
-        <h2 className="text-2xl font-semibold mb-4">My Achievements</h2>
+        <h2 className="text-2xl font-semibold mb-4">My Approved Achievements</h2>
         <div className="grid gap-6">
           {achievements && achievements.length > 0 ? (
             achievements.map((achievement) => (
@@ -114,9 +115,9 @@ export default function PortfolioPage() {
             ))
           ) : (
             <Card className="flex flex-col items-center justify-center p-12 text-center">
-              <CardTitle>No Achievements Yet</CardTitle>
+              <CardTitle>No Approved Achievements Yet</CardTitle>
               <CardDescription className="mt-2 max-w-prose">
-                Your achievements will appear here once you add them.
+                Your approved achievements will appear here once they are verified by faculty.
               </CardDescription>
               <Button asChild className='mt-4'>
                   <Link href="/dashboard/achievements">Add an Achievement</Link>
