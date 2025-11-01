@@ -17,7 +17,9 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { getFirestore, doc, setDoc } from 'firebase/firestore';
-import { Auth, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { Auth, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, getAdditionalUserInfo } from 'firebase/auth';
+import { Separator } from '@/components/ui/separator';
+import { Chrome } from 'lucide-react';
 
 export default function LoginPage() {
   const { auth, firestore } = useFirebase();
@@ -96,6 +98,45 @@ export default function LoginPage() {
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    setIsSubmitting(true);
+    const provider = new GoogleAuthProvider();
+    try {
+        const result = await signInWithPopup(auth, provider);
+        const user = result.user;
+        const additionalUserInfo = getAdditionalUserInfo(result);
+
+        if (additionalUserInfo?.isNewUser) {
+            const nameParts = user.displayName?.split(' ') || [];
+            const firstName = nameParts[0] || 'New';
+            const lastName = nameParts.slice(1).join(' ') || 'User';
+
+            // For Google sign-in, we assume they are students.
+            // Faculty accounts are expected to be provisioned separately or via email signup.
+            await setDoc(doc(firestore, "users", user.uid), {
+                id: user.uid,
+                firstName: firstName,
+                lastName: lastName,
+                name: user.displayName,
+                email: user.email,
+            });
+             toast({ title: 'Account created!', description: 'Welcome! Redirecting to your dashboard...' });
+        } else {
+            toast({ title: 'Sign in successful', description: 'Welcome back! Redirecting...' });
+        }
+        router.push('/dashboard');
+    } catch (error: any) {
+        console.error("Google Sign-in failed:", error);
+        toast({
+            variant: 'destructive',
+            title: 'Google Sign-in failed',
+            description: 'Could not sign in with Google. Please try again.',
+        });
+    } finally {
+        setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="flex flex-col min-h-screen items-center justify-center bg-background/60 p-4">
       <div className="absolute top-8 left-8">
@@ -112,7 +153,7 @@ export default function LoginPage() {
             <CardHeader>
               <CardTitle>Student Login</CardTitle>
               <CardDescription>
-                Enter your credentials to access your achievement dashboard.
+                Enter your credentials or use Google to access your dashboard.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -122,88 +163,120 @@ export default function LoginPage() {
                   <TabsTrigger value="signup">Sign Up</TabsTrigger>
                 </TabsList>
                 <TabsContent value="signin">
-                  <form onSubmit={handleSignIn} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="email-student-in">Email</Label>
-                      <Input
-                        id="email-student-in"
-                        type="email"
-                        placeholder="m@example.com"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        disabled={isSubmitting}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="password-student-in">Password</Label>
-                      <Input
-                        id="password-student-in"
-                        type="password"
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        disabled={isSubmitting}
-                      />
-                    </div>
-                    <Button type="submit" className="w-full" disabled={isSubmitting}>
-                      {isSubmitting ? 'Signing In...' : 'Sign In'}
+                  <div className="space-y-4">
+                    <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={isSubmitting}>
+                      <Chrome className="mr-2 h-4 w-4" />
+                      Sign In with Google
                     </Button>
-                  </form>
+                    <div className="relative">
+                      <div className="absolute inset-0 flex items-center">
+                        <span className="w-full border-t" />
+                      </div>
+                      <div className="relative flex justify-center text-xs uppercase">
+                        <span className="bg-background px-2 text-muted-foreground">
+                          Or continue with
+                        </span>
+                      </div>
+                    </div>
+                    <form onSubmit={handleSignIn} className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="email-student-in">Email</Label>
+                        <Input
+                          id="email-student-in"
+                          type="email"
+                          placeholder="m@example.com"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          disabled={isSubmitting}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="password-student-in">Password</Label>
+                        <Input
+                          id="password-student-in"
+                          type="password"
+                          required
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          disabled={isSubmitting}
+                        />
+                      </div>
+                      <Button type="submit" className="w-full" disabled={isSubmitting}>
+                        {isSubmitting ? 'Signing In...' : 'Sign In'}
+                      </Button>
+                    </form>
+                  </div>
                 </TabsContent>
                 <TabsContent value="signup">
-                  <form onSubmit={handleSignUp} className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="first-name">First name</Label>
-                        <Input
-                          id="first-name"
-                          placeholder="Max"
-                          required
-                          value={firstName}
-                          onChange={(e) => setFirstName(e.target.value)}
-                          disabled={isSubmitting}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="last-name">Last name</Label>
-                        <Input
-                          id="last-name"
-                          placeholder="Robinson"
-                          required
-                          value={lastName}
-                          onChange={(e) => setLastName(e.target.value)}
-                          disabled={isSubmitting}
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="email-student-up">Email</Label>
-                      <Input
-                        id="email-student-up"
-                        type="email"
-                        placeholder="m@example.com or prof@faculty.com"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        disabled={isSubmitting}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="password-student-up">Password</Label>
-                      <Input
-                        id="password-student-up"
-                        type="password"
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        disabled={isSubmitting}
-                      />
-                    </div>
-                    <Button type="submit" className="w-full" disabled={isSubmitting}>
-                       {isSubmitting ? 'Signing Up...' : 'Sign Up'}
+                   <div className="space-y-4">
+                    <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={isSubmitting}>
+                      <Chrome className="mr-2 h-4 w-4" />
+                      Sign Up with Google
                     </Button>
-                  </form>
+                    <div className="relative">
+                      <div className="absolute inset-0 flex items-center">
+                        <span className="w-full border-t" />
+                      </div>
+                      <div className="relative flex justify-center text-xs uppercase">
+                        <span className="bg-background px-2 text-muted-foreground">
+                          Or continue with
+                        </span>
+                      </div>
+                    </div>
+                    <form onSubmit={handleSignUp} className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="first-name">First name</Label>
+                          <Input
+                            id="first-name"
+                            placeholder="Max"
+                            required
+                            value={firstName}
+                            onChange={(e) => setFirstName(e.target.value)}
+                            disabled={isSubmitting}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="last-name">Last name</Label>
+                          <Input
+                            id="last-name"
+                            placeholder="Robinson"
+                            required
+                            value={lastName}
+                            onChange={(e) => setLastName(e.target.value)}
+                            disabled={isSubmitting}
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="email-student-up">Email</Label>
+                        <Input
+                          id="email-student-up"
+                          type="email"
+                          placeholder="m@example.com"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          disabled={isSubmitting}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="password-student-up">Password</Label>
+                        <Input
+                          id="password-student-up"
+                          type="password"
+                          required
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          disabled={isSubmitting}
+                        />
+                      </div>
+                      <Button type="submit" className="w-full" disabled={isSubmitting}>
+                         {isSubmitting ? 'Signing Up...' : 'Sign Up'}
+                      </Button>
+                    </form>
+                  </div>
                 </TabsContent>
               </Tabs>
             </CardContent>
