@@ -84,12 +84,14 @@ export default function AchievementsPage() {
 
   const { data: achievements, isLoading } = useCollection<Achievement>(achievementsQuery);
 
-  const handleAddAchievement = async (newAchievementData: Omit<Achievement, 'id' | 'studentId' | 'uploadDate' | 'status'>) => {
+  const handleAddAchievement = async (newAchievementData: Omit<Achievement, 'id' | 'studentId' | 'uploadDate' | 'status' | 'date'>) => {
     if (!user) return;
 
+    const currentDate = new Date().toISOString();
     const newAchievement: Omit<Achievement, 'id'> = {
       studentId: user.uid,
-      uploadDate: new Date().toISOString(),
+      uploadDate: currentDate,
+      date: currentDate,
       status: 'Pending',
       ...newAchievementData,
     };
@@ -164,7 +166,7 @@ export default function AchievementsPage() {
                   <TableCell className="font-medium">{achievement.title}</TableCell>
                   <TableCell>{achievement.category}</TableCell>
                   <TableCell className="hidden md:table-cell">
-                    {new Date(achievement.date).toLocaleDateString()}
+                    {new Date(achievement.uploadDate).toLocaleDateString()}
                   </TableCell>
                   <TableCell>
                     <StatusBadge status={achievement.status} />
@@ -194,7 +196,6 @@ function AchievementForm({ onSubmit }: { onSubmit: (data: any) => void }) {
     onSubmit({
         title: data.title,
         category: data.category,
-        date: data.date,
         description: data.description,
     });
   };
@@ -219,10 +220,6 @@ function AchievementForm({ onSubmit }: { onSubmit: (data: any) => void }) {
             <SelectItem value="Leadership">Leadership</SelectItem>
           </SelectContent>
         </Select>
-      </div>
-      <div className="grid gap-3">
-        <Label htmlFor="date">Date of Achievement</Label>
-        <Input id="date" name="date" type="date" required />
       </div>
       <div className="grid gap-3">
         <Label htmlFor="description">Description</Label>

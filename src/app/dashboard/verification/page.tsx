@@ -195,7 +195,7 @@ export default function VerificationPage() {
                         {achievement.category}
                       </TableCell>
                       <TableCell className="hidden md:table-cell">
-                        {new Date(achievement.date).toLocaleDateString()}
+                        {new Date(achievement.uploadDate).toLocaleDateString()}
                       </TableCell>
                       <TableCell className="text-right">
                         <Button
