@@ -52,25 +52,25 @@ export default function VerificationPage() {
   const isFaculty = !!facultyRole;
   const areRolesLoading = isUserLoading || isRoleLoading;
 
-  // Redirect if not a faculty member
+  // Redirect if not a faculty member once loading is complete
   useEffect(() => {
     if (!areRolesLoading && !isFaculty) {
       router.push('/dashboard');
     }
   }, [areRolesLoading, isFaculty, router]);
 
-  // Query for pending achievements
+  // Query for pending achievements - CRITICAL: waits for faculty role confirmation
   const pendingAchievementsQuery = useMemoFirebase(() => {
-    if (areRolesLoading || !isFaculty) return null;
+    if (areRolesLoading || !isFaculty) return null; // Do not query until role is confirmed
     return query(
       collectionGroup(firestore, 'achievements'),
       where('status', '==', 'Pending')
     );
   }, [firestore, areRolesLoading, isFaculty]);
 
-  // Query for all users to get student names
+  // Query for all users to get student names - CRITICAL: waits for faculty role confirmation
   const usersQuery = useMemoFirebase(() => {
-    if (areRolesLoading || !isFaculty) return null;
+    if (areRolesLoading || !isFaculty) return null; // Do not query until role is confirmed
     return collection(firestore, 'users');
   }, [firestore, areRolesLoading, isFaculty]);
 
@@ -100,10 +100,30 @@ export default function VerificationPage() {
       description: `"${achievement.title}" has been ${status.toLowerCase()}.`,
     });
   };
+  
+  if (areRolesLoading) {
+      return (
+          <>
+            <div className="grid flex-1 items-start gap-4">
+                <Skeleton className="h-10 w-1/3" />
+                <Skeleton className="h-6 w-2/3" />
+            </div>
+            <Card>
+                <CardHeader>
+                    <Skeleton className="h-8 w-1/4" />
+                    <Skeleton className="h-4 w-1/2" />
+                </CardHeader>
+                <CardContent>
+                    <Skeleton className="h-48 w-full" />
+                </CardContent>
+            </Card>
+        </>
+      )
+  }
 
   if (!isFaculty && !areRolesLoading) {
     return (
-        <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed shadow-sm">
+        <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed shadow-sm h-full">
             <div className="flex flex-col items-center gap-1 text-center">
                 <h3 className="text-2xl font-bold tracking-tight">Access Denied</h3>
                 <p className="text-sm text-muted-foreground">
