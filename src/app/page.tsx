@@ -66,8 +66,6 @@ export default function LoginPage() {
         // Create a faculty role document
         await setDoc(doc(firestore, "roles_faculty", user.uid), {
           id: user.uid,
-          firstName: firstName,
-          lastName: lastName,
           name: `${firstName} ${lastName}`,
           email: user.email,
         });
@@ -75,8 +73,6 @@ export default function LoginPage() {
          // Create a user document in Firestore
         await setDoc(doc(firestore, "users", user.uid), {
             id: user.uid,
-            firstName: firstName,
-            lastName: lastName,
             name: `${firstName} ${lastName}`,
             email: user.email
         });
@@ -106,22 +102,30 @@ export default function LoginPage() {
         const user = result.user;
         const additionalUserInfo = getAdditionalUserInfo(result);
 
+        // Check if it's a new user and create a database entry if so.
         if (additionalUserInfo?.isNewUser) {
-            const nameParts = user.displayName?.split(' ') || [];
-            const firstName = nameParts[0] || 'New';
-            const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : 'User';
-            const displayName = user.displayName || `${firstName} ${lastName}`;
-
-            // For Google sign-in, we assume they are students.
-            // Faculty accounts are expected to be provisioned separately or via email signup.
-            await setDoc(doc(firestore, "users", user.uid), {
-                id: user.uid,
-                firstName: firstName,
-                lastName: lastName,
-                name: displayName,
-                email: user.email,
-            });
-             toast({ title: 'Account created!', description: 'Welcome! Redirecting to your dashboard...' });
+            try {
+                // For Google sign-in, we assume they are students.
+                // Faculty accounts are expected to be provisioned separately or via email signup.
+                await setDoc(doc(firestore, "users", user.uid), {
+                    id: user.uid,
+                    name: user.displayName || 'New User',
+                    email: user.email,
+                });
+                toast({ title: 'Account created!', description: 'Welcome! Redirecting to your dashboard...' });
+            } catch (dbError: any) {
+                // This is the critical new error handling block.
+                console.error("Firestore document creation failed:", dbError);
+                toast({
+                    variant: 'destructive',
+                    title: 'Account setup failed',
+                    description: `Your account was created, but we failed to save your profile. Please contact support. Error: ${dbError.message}`,
+                    duration: 9000,
+                });
+                 // We don't redirect here because the app state might be inconsistent.
+                setIsSubmitting(false);
+                return;
+            }
         } else {
             toast({ title: 'Sign in successful', description: 'Welcome back! Redirecting...' });
         }
@@ -131,7 +135,7 @@ export default function LoginPage() {
         toast({
             variant: 'destructive',
             title: 'Google Sign-in failed',
-            description: 'Could not sign in with Google. Please try again.',
+            description: `Could not sign in with Google. Error: ${error.message}`,
         });
     } finally {
         setIsSubmitting(false);
@@ -334,3 +338,5 @@ export default function LoginPage() {
     </div>
   );
 }
+
+    
